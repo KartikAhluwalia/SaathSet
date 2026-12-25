@@ -143,7 +143,7 @@ h1 {
   padding: 0 19px;
   text-align-last: right;
 }
-.scene-picker select:focus-visible {
+.scene-picker select:where(:focus-visible) {
   outline: 2px solid var(--track);
 }
 .skyline {
@@ -359,4 +359,45 @@ p {
   li {
     min-height: 60px;
   }
+}
+
+.coach .encouragement {
+  padding: 12px 0 0;
+}
+.voice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 20px;
+  margin-bottom: 10px;
+  font-size: 15px;
+  color: var(--track);
+}
+.voice label {
+  display: flex;
+  position: relative;
+  align-items: center;
+  color: var(--ink);
+}
+.voice label svg {
+  position: absolute;
+  right: 0;
+  pointer-events: none;
+}
+.voice select {
+  font: inherit;
+  font-weight: 640;
+  min-height: 46px;
+  padding: 0 19px 0 0;
+  background: transparent;
+  appearance: none;
+  field-sizing: content;
+  color: inherit;
+  border: none;
+  cursor: pointer;
+}
+.voice [role="alert"] {
+  order: 1;
+  flex-basis: 100%;
+  font-size: 14px;
 }

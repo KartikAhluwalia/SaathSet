@@ -2,7 +2,9 @@
 
 import { ChevronDown, MapPin } from "lucide-react";
 import { useState } from "react";
+import { workoutCue } from "../workout/cues";
 import { setCount } from "../workout/session";
+import Coach from "./coach";
 
 // Positions are fractions of the set log, not a clock or the user's location.
 const light = [
@@ -161,16 +163,6 @@ function Skyline({ progress, delhi }: { progress: number; delhi: boolean }) {
 
 export default function Sunrise({ count, swapped }: { count: number; swapped: boolean }) {
   const [city, setCity] = useState("Bengaluru");
-  const message =
-    count === setCount
-      ? "All three sets done. Take a moment."
-      : swapped && count === 1
-        ? "Bench or floor, your first set counts."
-        : count === 0
-          ? "Start with one set. See how you feel."
-          : count === 1
-            ? "First set done. Take a breather."
-            : "One left, whenever you’re ready.";
   return (
     <div className="sunrise">
       <label className="scene-picker">
@@ -187,9 +179,7 @@ export default function Sunrise({ count, swapped }: { count: number; swapped: bo
         <ChevronDown size={16} aria-hidden="true" />
       </label>
       {city !== "Text only" && <Skyline progress={count / setCount} delhi={city === "Delhi"} />}
-      <p className="encouragement" role="status">
-        {message}
-      </p>
+      <Coach cue={workoutCue(count, swapped)} />
     </div>
   );
 }
