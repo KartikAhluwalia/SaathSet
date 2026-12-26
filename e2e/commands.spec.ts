@@ -85,3 +85,55 @@ for (const apply of [false, true]) {
     await expect(page.getByLabel("Logged")).toHaveCount(0);
   });
 }
+
+test("profile speech is reviewed separately from workout commands", async ({ page }) => {
+  await fakeMic(page);
+  await page.route("**/api/command", (r) =>
+    r.fulfill({ json: { transcript: "Set done. I train four days a week." } }),
+  );
+  await page.route("**/api/profile", (r) =>
+    r.fulfill({ json: { days: 4, minutes: 45, language: "hi-IN", goal: "Build muscle" } }),
+  );
+  await page.goto("/");
+  const tap = (name: string) => page.getByRole("button", { name, exact: true }).click();
+  await tap("Log set 1");
+  await page.getByText("Set up my profile", { exact: false }).click();
+  await tap("Record intro");
+  await expect(page.getByText("Send now")).toBeVisible();
+  await page.waitForTimeout(350);
+  await tap("Send now");
+  await expect(page.getByLabel("Introduction")).toHaveValue(/Set done/);
+  await tap("Autofill");
+  await expect(page.getByLabel("Days per week")).toHaveValue("4");
+  await page.getByLabel("Days per week").fill("3");
+  await tap("Save profile");
+  await expect(page.getByLabel("Logged")).toHaveCount(1);
+  await page.reload();
+  await expect(page.getByText(/3× a week/)).toBeVisible();
+  await expect(page.getByLabel("Coach language")).toHaveValue("hi-IN");
+  await page.getByText(/Edit profile/).click();
+  await tap("Remove profile");
+  await tap("Confirm removal");
+  await page.reload();
+  await expect(page.getByText(/Set up my profile/)).toBeVisible();
+});
+test("manual setup and cancel work without Sarvam", async ({ page }) => {
+  let calls = 0;
+  await page.route("**/api/**", (r) => {
+    calls++;
+    return r.abort();
+  });
+  await page.goto("/");
+  const open = page.getByText(/Set up my profile/);
+  await open.click();
+  await page.getByLabel("First name").fill("Test");
+  await page.keyboard.press("Escape");
+  await open.click();
+  await expect(page.getByLabel("First name")).toHaveValue("");
+  await page.getByRole("combobox", { name: "Goal" }).selectOption({ label: "Stay active" });
+  await page.getByLabel("Days per week").fill("2");
+  await page.getByLabel("Minutes per session").fill("15");
+  await page.getByText("Save profile").click();
+  await expect(page.getByText(/Stay active · 2×/)).toBeVisible();
+  expect(calls).toBe(0);
+});

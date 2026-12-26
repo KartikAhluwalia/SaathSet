@@ -102,3 +102,12 @@ The app matches time, equipment and energy to a limited bench/floor session.
 It never adds sets. Low energy or up to five minutes caps the offer at one
 remaining set. Up to 15 minutes caps it at two. These are prototype choices,
 not estimates of exercise duration. Refresh to reset the session.
+
+### Training profile
+
+Open **Set up my profile** below the voice controls. Record a short introduction
+or type “I train four days per week for 45 minutes to build muscle. Coach me in Hindi.”
+Check the transcript before Autofill. Correct the days, save and reload. Verify the
+coach language and the weekly summary. Editing or removing a profile should leave
+any sets already logged in the open session untouched. Refresh still clears sets.
+Manual setup needs no API calls. Only the confirmed fields persist in this browser.

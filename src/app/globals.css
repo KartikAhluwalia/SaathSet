@@ -473,3 +473,69 @@ p {
   margin: 0;
   border: 0;
 }
+.identity {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  overflow-wrap: anywhere;
+}
+.identity :where(button) {
+  color: var(--track);
+}
+.setup {
+  width: min(94vw, 490px);
+  max-height: 92dvh;
+  background: var(--paper);
+  color: var(--ink);
+  padding: 20px;
+  border: 2px solid var(--ink);
+  overscroll-behavior: contain;
+}
+.setup::backdrop {
+  background: #201e19b5;
+}
+.setup h2 {
+  font: 28px var(--display);
+  text-transform: uppercase;
+  margin: 0;
+}
+.setup fieldset {
+  border: 0;
+  padding: 0;
+  margin: 12px 0 0;
+  min-width: 0;
+}
+.setup label {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+}
+.setup :is(input, select, textarea) {
+  width: 100%;
+  display: block;
+  min-height: 44px;
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--quiet);
+  border-radius: 3px;
+  font:
+    400 16px / 1.4 "Archivo Variable",
+    sans-serif;
+  padding: 8px;
+  margin: 4px 0 12px;
+}
+.setup textarea {
+  height: 94px;
+}
+.setup .pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 12px;
+}
+.setup .commit {
+  background: var(--track);
+  color: white;
+  width: 100%;
+}
+.setup small {
+  color: var(--quiet);
+}

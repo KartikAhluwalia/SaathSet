@@ -5,6 +5,7 @@ import { useState } from "react";
 import { cues, type Language, languages, type Tone, tones, workoutCue } from "../workout/cues";
 import { setCount } from "../workout/session";
 import Commands, { type CommandProps } from "./commands";
+import Profile from "./profile";
 import { useVoice } from "./use-voice";
 
 export default function Coach({ session, dispatch }: CommandProps) {
@@ -83,6 +84,15 @@ export default function Coach({ session, dispatch }: CommandProps) {
         session={session}
         dispatch={dispatch}
         quiet={voice.stop}
+      />
+      <Profile
+        quiet={voice.stop}
+        language={language}
+        tone={tone}
+        apply={(p) => {
+          setLanguage(p.language);
+          setTone(p.tone);
+        }}
       />
     </div>
   );
