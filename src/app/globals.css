@@ -420,3 +420,18 @@ p {
     transform: rotate(360deg);
   }
 }
+.commands {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  margin: -6px 0 16px;
+  border-top: 1px solid var(--line);
+  color: var(--track);
+  font-size: 15px;
+}
+.commands p {
+  flex-basis: 100%;
+  font-size: 13px;
+  color: var(--quiet);
+}

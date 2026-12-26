@@ -3,6 +3,7 @@
 import { ArrowLeftRight, Check, Undo2 } from "lucide-react";
 import { useReducer } from "react";
 import { exercises, initialSession, setCount, updateSession } from "../workout/session";
+import Coach from "./coach";
 import Sunrise from "./sunrise";
 
 const sets = Array.from({ length: setCount }, (_, i) => i + 1);
@@ -54,6 +55,7 @@ export default function Workout() {
           <div className="kicker">Upper body</div>
           <h1 aria-live="polite">{done ? "Session complete" : exercises[active]}</h1>
           <Sunrise session={session} />
+          <Coach session={session} dispatch={dispatch} />
         </section>
         <div className="details">
           <div className="controls">

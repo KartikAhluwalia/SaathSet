@@ -2,9 +2,8 @@
 
 import { ChevronDown, MapPin } from "lucide-react";
 import { useState } from "react";
-import { workoutCue } from "../workout/cues";
+
 import { type Session, setCount } from "../workout/session";
-import Coach from "./coach";
 
 // Positions are fractions of the set log, not a clock or the user's location.
 const light = [
@@ -180,7 +179,6 @@ export default function Sunrise({ session }: { session: Session }) {
         <ChevronDown size={16} aria-hidden="true" />
       </label>
       {city !== "Text only" && <Skyline progress={count / setCount} delhi={city === "Delhi"} />}
-      <Coach cue={workoutCue(session)} count={count} />
     </div>
   );
 }

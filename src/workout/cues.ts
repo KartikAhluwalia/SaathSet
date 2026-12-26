@@ -21,8 +21,8 @@ const buddy = {
     "ಬೆಂಚ್ ಖಾಲಿ ಇಲ್ವಾ? ಕಾಯೋದು ಯಾಕೆ? ನೆಲದ ಮೇಲೆ ಶುರು ಮಾಡೋಣ.",
   ),
   first: line(
-    "That’s one on the bench. Catch your breath. I’m not going anywhere.",
-    "एक सेट हो गया। आराम से साँस ले लो, मैं यहीं हूँ।",
+    "Hey, that’s one already. Take your time. We’ll start the next one together.",
+    "अच्छा लगा तुम्हें आज यहाँ देखकर। एक सेट हो गया, अब थोड़ा आराम कर लो।",
     "ಬೆಂಚ್ ಮೇಲೆ ಒಂದು ಸೆಟ್ ಆಯ್ತು. ಸ್ವಲ್ಪ ಸುಧಾರಿಸ್ಕೋ, ನಾನು ಇಲ್ಲೇ ಇದ್ದೀನಿ.",
   ),
   floorFirst: line(
@@ -31,8 +31,8 @@ const buddy = {
     "ನೋಡಿದಿಯಾ? ಬೆಂಚ್‌ಗೆ ಕಾಯದೆ ಒಂದು ಸೆಟ್ ಮುಗಿಸಿಬಿಟ್ವಿ.",
   ),
   swap: line(
-    "Let them have the bench. Set one’s in the bag. Set two’s on the floor.",
-    "बेंच गई? कोई ना। पहला सेट हो गया। दूसरा फ़्लोर पर करेंगे।",
+    "No worries, we’ve got options. I saved your first set. Let’s take the next one to the floor.",
+    "अरे, कोई बात नहीं। पहला सेट तो अपना हो गया ना? चलो, दूसरा फ़्लोर पर साथ करते हैं।",
     "ಬೆಂಚ್ ಸಿಗಲಿಲ್ವಾ? ಪರವಾಗಿಲ್ಲ. ಒಂದು ಆಯ್ತು, ಎರಡನೇ ಸೆಟ್ ನೆಲದ ಮೇಲೆ ಮಾಡೋಣ.",
   ),
   back: line(

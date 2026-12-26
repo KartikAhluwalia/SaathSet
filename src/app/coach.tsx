@@ -2,10 +2,13 @@
 
 import { ChevronDown, LoaderCircle, RotateCcw, Square, Volume2, VolumeX } from "lucide-react";
 import { useState } from "react";
-import { type Cue, cues, type Language, languages, type Tone, tones } from "../workout/cues";
+import { cues, type Language, languages, type Tone, tones, workoutCue } from "../workout/cues";
+import Commands, { type CommandProps } from "./commands";
 import { useVoice } from "./use-voice";
 
-export default function Coach({ cue, count }: { cue: Cue; count: number }) {
+export default function Coach({ session, dispatch }: CommandProps) {
+  const cue = workoutCue(session);
+  const count = session.completed.length;
   const [language, setLanguage] = useState<Language>("en-IN");
   const [tone, setTone] = useState<Tone>("buddy");
   const voice = useVoice(`/api/coach?cue=${cue}&lang=${language}&tone=${tone}`, count);
@@ -74,6 +77,7 @@ export default function Coach({ cue, count }: { cue: Cue; count: number }) {
         </label>
         {voice.error && <span role="alert">{voice.error}</span>}
       </div>
+      <Commands key={cue} session={session} dispatch={dispatch} quiet={voice.stop} />
     </div>
   );
 }

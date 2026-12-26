@@ -31,7 +31,7 @@ run `npm run format`, inspect the changes and check again.
 
 For browser tests, run `npx playwright install chromium --only-shell` once.
 After a successful build, run `npm run test:e2e`. This starts its own local
-production server on port 3141 and runs seven scenarios at two viewport sizes.
+production server on port 3141 and runs nine scenarios at two viewport sizes.
 For an existing Chromium executable, set CHROMIUM_PATH to its absolute path instead.
 
 Review staged files with `git diff --cached --stat` and
@@ -61,3 +61,24 @@ The browser can replay its last clip without a network request. The server
 also reuses successful audio within a process. A server restart or another
 instance can trigger new synthesis. For public deployment, set a spending limit
 or enforce shared rate limits. The current endpoint is intended for local testing.
+
+## Voice commands with Saaras
+
+Use localhost or HTTPS. The same server-side key enables both speech APIs.
+Automated tests use a synthetic microphone and mocked API responses. To verify
+recognition in a real browser, allow microphone access and use one command at
+a time. Tap **Voice command** for each clip. Send early or wait five seconds.
+Cancel during recording to discard the clip before upload.
+
+1. Log a bench set, then say “bench busy hai”. Expect the floor press and one
+   completed bench set. Repeat the command and check that the floor stays selected.
+2. Say “set done”. The second row should show a floor press.
+3. Say “undo last set”. Only the floor set should disappear.
+4. Say “back to bench”. The next exercise should be the bench press.
+5. Deny microphone permission or cancel recording. The buttons still work.
+
+The server forwards a short audio clip to Saaras in translation mode. It
+returns the English transcript for local matching against fixed phrases.
+Unexpected wording can fail to match. Recognition errors are possible.
+The app does not save recordings or transcripts. Live commands can cost credits.
+Add shared usage limits to both speech routes before public deployment.
