@@ -1,0 +1,114 @@
+import { useEffect, useRef, useState } from "react";
+
+type Phase = "idle" | "loading" | "playing";
+
+async function loadClip(context: AudioContext, url: string, signal: AbortSignal) {
+  const response = await fetch(url, { method: "POST", signal });
+  if (response.status === 503) throw new Error("missing key");
+  if (!response.ok) throw new Error("request failed");
+  const { audio } = await response.json();
+  const bytes = Uint8Array.from(atob(audio), (c) => c.charCodeAt(0));
+  return context.decodeAudioData(bytes.buffer);
+}
+
+export function useVoice(url: string, count: number) {
+  const [context, setContext] = useState<AudioContext | null>(null);
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [error, setError] = useState("");
+  const [repeat, setRepeat] = useState(0);
+  const previous = useRef({ count, repeat });
+  const current = useRef<AbortController | null>(null);
+  const lastClip = useRef<{ url: string; buffer: AudioBuffer } | null>(null);
+
+  // Unlock audio directly in the tap handler, before waiting for Bulbul.
+  function play() {
+    try {
+      const audio = context ?? new AudioContext();
+      if (audio.state === "suspended") {
+        // The effect checks for a running context before it spends an API call.
+        void audio.resume().catch(() => setError("Audio paused. Tap replay to resume."));
+      }
+      if (context) setRepeat((n) => n + 1);
+      else setContext(audio);
+    } catch {
+      setError("Audio is unavailable here. You can still follow the text.");
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      if (context) void context.close();
+    };
+  }, [context]);
+
+  useEffect(() => {
+    const undo = count < previous.current.count;
+    const replay = repeat !== previous.current.repeat;
+    previous.current = { count, repeat };
+    setError("");
+    setPhase("idle");
+    // Correcting the log should never trigger another celebration.
+    if (!context || undo) return;
+
+    const controller = new AbortController();
+    current.current = controller;
+    const { signal } = controller;
+    let source: AudioBufferSourceNode | undefined;
+    setPhase("loading");
+    // Let a quick equipment change replace the previous cue before sending it.
+    const timer = window.setTimeout(
+      async () => {
+        try {
+          if (context.state !== "running") throw new Error("audio paused");
+          const clip = lastClip.current;
+          const buffer = clip?.url === url ? clip.buffer : await loadClip(context, url, signal);
+          if (signal.aborted) return;
+          lastClip.current = { url, buffer };
+          source = context.createBufferSource();
+          source.buffer = buffer;
+          source.connect(context.destination);
+          source.onended = () => {
+            if (!signal.aborted) setPhase("idle");
+            source?.disconnect();
+          };
+          source.start();
+          setPhase("playing");
+        } catch (cause) {
+          if (signal.aborted) return;
+          setPhase("idle");
+          setError(
+            cause instanceof Error && cause.message === "missing key"
+              ? "Voice needs a Sarvam key on the server."
+              : "Couldn’t play this cue. Tap replay to try again.",
+          );
+        }
+      },
+      replay ? 0 : 250,
+    );
+
+    signal.addEventListener(
+      "abort",
+      () => {
+        window.clearTimeout(timer);
+        source?.stop();
+      },
+      { once: true },
+    );
+    return () => controller.abort();
+  }, [context, url, count, repeat]);
+
+  function stop() {
+    current.current?.abort();
+    setPhase("idle");
+  }
+
+  function toggle() {
+    if (context) {
+      stop();
+      setContext(null);
+    } else {
+      play();
+    }
+  }
+  return { enabled: context !== null, phase, error, toggle, play, stop };
+}

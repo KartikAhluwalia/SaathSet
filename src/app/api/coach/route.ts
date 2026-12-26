@@ -1,11 +1,28 @@
-import { type Cue, cues, type Language, languages } from "../../../workout/cues";
+import {
+  type Cue,
+  cues,
+  type Language,
+  languages,
+  type Tone,
+  tones,
+} from "../../../workout/cues";
 
-// Only the 15 predefined combinations can reach Bulbul. Reuse the result
+// Only predefined combinations can reach Bulbul. Reuse the result
 // and any in-flight request for the lifetime of this server process.
 const clips = new Map<string, Promise<string>>();
 const endpoint = "https://api.sarvam.ai/text-to-speech";
 
-async function synthesise(text: string, language: Language, key: string): Promise<string> {
+const voices = {
+  buddy: { speaker: "shubh", pace: 1.04 },
+  calm: { speaker: "kavya", pace: 0.93 },
+} satisfies Record<Tone, { speaker: string; pace: number }>;
+
+async function synthesise(
+  text: string,
+  language: Language,
+  style: Tone,
+  key: string,
+): Promise<string> {
   const response = await fetch(endpoint, {
     method: "POST",
     headers: { "Content-Type": "application/json", "api-subscription-key": key },
@@ -13,7 +30,7 @@ async function synthesise(text: string, language: Language, key: string): Promis
       text,
       language_code: language,
       model: "bulbul:v3",
-      speaker: "shubh",
+      ...voices[style],
       output_audio_codec: "wav",
     }),
     cache: "no-store",
@@ -32,19 +49,29 @@ export async function POST(request: Request) {
   const params = new URL(request.url).searchParams;
   const cue = params.get("cue");
   const lang = params.get("lang");
-  if (!cue || !lang || !Object.hasOwn(cues, cue) || !Object.hasOwn(languages, lang)) {
+  const tone = params.get("tone") ?? "buddy";
+  if (
+    !cue ||
+    !lang ||
+    !Object.hasOwn(tones, tone) ||
+    !Object.hasOwn(cues.buddy, cue) ||
+    !Object.hasOwn(languages, lang)
+  ) {
     return new Response(null, { status: 400 });
   }
   const key = process.env.SARVAM_API_KEY?.trim();
   if (!key) return new Response(null, { status: 503 });
-  const id = `${cue}/${lang}`;
+  const id = `${tone}/${cue}/${lang}`;
   let clip = clips.get(id);
   if (!clip) {
     const language = lang as Language;
-    clip = synthesise(cues[cue as Cue][language], language, key).catch((error) => {
-      clips.delete(id);
-      throw error;
-    });
+    const style = tone as Tone;
+    clip = synthesise(cues[style][cue as Cue][language], language, style, key).catch(
+      (error) => {
+        clips.delete(id);
+        throw error;
+      },
+    );
     clips.set(id, clip);
   }
   try {

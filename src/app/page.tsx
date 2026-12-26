@@ -31,7 +31,8 @@ function Wordmark() {
 }
 
 export default function Workout() {
-  const [{ active, completed }, dispatch] = useReducer(updateSession, initialSession);
+  const [session, dispatch] = useReducer(updateSession, initialSession);
+  const { active, completed } = session;
   const done = completed.length === setCount;
   const onBench = active === "bench";
   const current = Math.min(completed.length + 1, setCount);
@@ -52,10 +53,7 @@ export default function Workout() {
         <section className="poster">
           <div className="kicker">Upper body</div>
           <h1 aria-live="polite">{done ? "Session complete" : exercises[active]}</h1>
-          <Sunrise
-            count={completed.length}
-            swapped={completed.length > 0 && completed.at(-1) !== active}
-          />
+          <Sunrise session={session} />
         </section>
         <div className="details">
           <div className="controls">

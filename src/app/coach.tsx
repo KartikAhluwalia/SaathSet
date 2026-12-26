@@ -1,83 +1,63 @@
 "use client";
 
-import { ChevronDown, Square, Volume2 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { type Cue, cues, type Language, languages } from "../workout/cues";
+import { ChevronDown, LoaderCircle, RotateCcw, Square, Volume2, VolumeX } from "lucide-react";
+import { useState } from "react";
+import { type Cue, cues, type Language, languages, type Tone, tones } from "../workout/cues";
+import { useVoice } from "./use-voice";
 
-function Listen({ cue, language }: { cue: Cue; language: Language }) {
-  const [status, setStatus] = useState<"idle" | "loading" | "playing">("idle");
-  const [error, setError] = useState("");
-  const player = useRef<HTMLAudioElement | null>(null);
-  const pending = useRef<AbortController | null>(null);
-
-  const stop = useCallback(() => {
-    pending.current?.abort();
-    pending.current = null;
-    if (player.current) {
-      player.current.pause();
-      player.current.currentTime = 0;
-    }
-  }, []);
-  useEffect(() => stop, [stop]);
-
-  async function toggle() {
-    if (status !== "idle") {
-      stop();
-      setStatus("idle");
-      return;
-    }
-    setError("");
-    const controller = new AbortController();
-    pending.current = controller;
-    try {
-      if (!player.current) {
-        setStatus("loading");
-        const response = await fetch(`/api/coach?cue=${cue}&lang=${language}`, {
-          method: "POST",
-          signal: controller.signal,
-        });
-        if (!response.ok) {
-          setError(
-            response.status === 503
-              ? "Voice needs a Sarvam key on the server."
-              : "Voice is unavailable. Try again shortly.",
-          );
-          setStatus("idle");
-          return;
-        }
-        const { audio } = await response.json();
-        if (controller.signal.aborted) return;
-        player.current = new Audio(`data:audio/wav;base64,${audio}`);
-        player.current.onended = () => setStatus("idle");
-      }
-      setStatus("playing");
-      await player.current.play();
-    } catch {
-      if (controller.signal.aborted) return;
-      setError("Couldn't play the cue. Tap Listen to retry.");
-      setStatus("idle");
-    }
-  }
-  return (
-    <>
-      <button type="button" onClick={toggle}>
-        {status === "idle" ? <Volume2 size={18} /> : <Square size={15} fill="currentColor" />}
-        {status === "idle" ? "Listen" : status === "loading" ? "Cancel" : "Stop"}
-      </button>
-      {error && <span role="alert">{error}</span>}
-    </>
-  );
-}
-
-export default function Coach({ cue }: { cue: Cue }) {
+export default function Coach({ cue, count }: { cue: Cue; count: number }) {
   const [language, setLanguage] = useState<Language>("en-IN");
+  const [tone, setTone] = useState<Tone>("buddy");
+  const voice = useVoice(`/api/coach?cue=${cue}&lang=${language}&tone=${tone}`, count);
+  const action = { idle: "Replay cue", loading: "Cancel cue", playing: "Stop cue" }[
+    voice.phase
+  ];
+  const Icon = { idle: RotateCcw, loading: LoaderCircle, playing: Square }[voice.phase];
+
   return (
     <div className="coach">
       <p className="encouragement" lang={language} role="status">
-        {cues[cue][language]}
+        {cues[tone][cue][language]}
       </p>
       <div className="voice">
-        <Listen key={cue + language} cue={cue} language={language} />
+        <button
+          type="button"
+          onClick={voice.toggle}
+          aria-label={voice.enabled ? "Mute coach" : "Start coach"}
+        >
+          {voice.enabled ? <VolumeX size={18} /> : <Volume2 size={18} />}
+          {voice.enabled ? "Mute" : "Start coach"}
+        </button>
+        {voice.enabled && (
+          <button
+            className="cue-control"
+            type="button"
+            aria-label={action}
+            title={action}
+            onClick={voice.phase === "idle" ? voice.play : voice.stop}
+          >
+            <Icon
+              size={17}
+              fill={voice.phase === "playing" ? "currentColor" : "none"}
+              className={voice.phase}
+              aria-hidden="true"
+            />
+          </button>
+        )}
+        <label>
+          <select
+            aria-label="Coach style"
+            value={tone}
+            onChange={(event) => setTone(event.target.value as Tone)}
+          >
+            {Object.entries(tones).map(([code, label]) => (
+              <option key={code} value={code}>
+                {label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown size={16} aria-hidden="true" />
+        </label>
         <label>
           <select
             aria-label="Coach language"
@@ -90,8 +70,9 @@ export default function Coach({ cue }: { cue: Cue }) {
               </option>
             ))}
           </select>
-          <ChevronDown size={15} aria-hidden="true" />
+          <ChevronDown size={16} aria-hidden="true" />
         </label>
+        {voice.error && <span role="alert">{voice.error}</span>}
       </div>
     </div>
   );

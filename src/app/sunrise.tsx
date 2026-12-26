@@ -3,7 +3,7 @@
 import { ChevronDown, MapPin } from "lucide-react";
 import { useState } from "react";
 import { workoutCue } from "../workout/cues";
-import { setCount } from "../workout/session";
+import { type Session, setCount } from "../workout/session";
 import Coach from "./coach";
 
 // Positions are fractions of the set log, not a clock or the user's location.
@@ -161,7 +161,8 @@ function Skyline({ progress, delhi }: { progress: number; delhi: boolean }) {
   );
 }
 
-export default function Sunrise({ count, swapped }: { count: number; swapped: boolean }) {
+export default function Sunrise({ session }: { session: Session }) {
+  const count = session.completed.length;
   const [city, setCity] = useState("Bengaluru");
   return (
     <div className="sunrise">
@@ -179,7 +180,7 @@ export default function Sunrise({ count, swapped }: { count: number; swapped: bo
         <ChevronDown size={16} aria-hidden="true" />
       </label>
       {city !== "Text only" && <Skyline progress={count / setCount} delhi={city === "Delhi"} />}
-      <Coach cue={workoutCue(count, swapped)} />
+      <Coach cue={workoutCue(session)} count={count} />
     </div>
   );
 }

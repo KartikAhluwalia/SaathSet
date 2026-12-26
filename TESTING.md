@@ -31,25 +31,33 @@ run `npm run format`, inspect the changes and check again.
 
 For browser tests, run `npx playwright install chromium --only-shell` once.
 After a successful build, run `npm run test:e2e`. This starts its own local
-production server on port 3141 and runs five scenarios at two viewport sizes.
+production server on port 3141 and runs seven scenarios at two viewport sizes.
 For an existing Chromium executable, set CHROMIUM_PATH to its absolute path instead.
 
 Review staged files with `git diff --cached --stat` and
 `git diff --cached --check`. Read the source diff before committing.
 Keep credentials, local environment files, recordings and generated files out of Git.
 
-## Listen to a workout cue with Sarvam Bulbul
+## Try a coached session with Sarvam Bulbul
 
 1. Create or edit `.env.local` beside `package.json`. Add `SARVAM_API_KEY=your_key`,
    replacing the placeholder locally. Use a server-only variable and keep this file out of Git.
 2. Confirm `git check-ignore .env.local` prints the filename, then restart `npm run dev`.
-3. Select Hindi and tap Listen. The first cue should match the Hindi text.
-   Log set 1, switch to the floor and tap Listen again. The second cue should
-   acknowledge the completed set. Changing languages should stop the previous clip.
-4. Confirm a successful request in the Sarvam usage dashboard. These live calls
+3. Choose Buddy and Hindi. No audio should play until you tap Start coach.
+   Listen once, then log set 1. The coach should speak without another tap.
+4. Switch to the floor. The next cue should name the floor and acknowledge
+   your first set. Log the last two sets. Listen for one bench and two floor sets.
+5. Undo the last set. The text should go back and the voice should stay quiet.
+   Change to Calm and listen for a different voice, pace and wording.
+6. Tap Mute and log a set. Text updates should continue without voice requests.
+   Reloading the page starts a fresh session with sound off.
+7. Confirm successful requests in the Sarvam usage dashboard. Live calls
    may use credits. Automated tests use fixtures and require no paid calls.
 
-The app sends a predefined sentence and voice settings to Bulbul on demand.
-It reuses successful audio within a server process. A server restart or another
+The app selects written cues locally from the logged presses and the next
+exercise. The server checks the cue ID, language and style. Only the matching
+text and voice settings go to Bulbul. Set logs and city selections stay local.
+The browser can replay its last clip without a network request. The server
+also reuses successful audio within a process. A server restart or another
 instance can trigger new synthesis. For public deployment, set a spending limit
 or enforce shared rate limits. The current endpoint is intended for local testing.

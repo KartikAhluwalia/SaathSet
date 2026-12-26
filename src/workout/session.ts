@@ -6,7 +6,7 @@ export const exercises = {
 
 type Press = keyof typeof exercises;
 
-type Session = {
+export type Session = {
   readonly active: Press;
   readonly completed: readonly Press[];
 };

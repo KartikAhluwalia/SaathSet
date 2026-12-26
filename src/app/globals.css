@@ -363,12 +363,15 @@ p {
 
 .coach .encouragement {
   padding: 12px 0 0;
+  line-height: 1.5;
+  min-height: calc(3em + 12px);
+  text-wrap: pretty;
 }
 .voice {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  column-gap: 20px;
+  column-gap: clamp(6px, 10cqw - 20px, 20px);
   margin-bottom: 10px;
   font-size: 15px;
   color: var(--track);
@@ -400,4 +403,20 @@ p {
   order: 1;
   flex-basis: 100%;
   font-size: 14px;
+}
+.voice .cue-control {
+  min-width: 44px;
+}
+.voice label:first-of-type {
+  margin-left: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cue-control .loading {
+    animation: spin 1s linear infinite;
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
