@@ -31,7 +31,7 @@ run `npm run format`, inspect the changes and check again.
 
 For browser tests, run `npx playwright install chromium --only-shell` once.
 After a successful build, run `npm run test:e2e`. This starts its own local
-production server on port 3141 and runs nine scenarios at two viewport sizes.
+production server on port 3141 and runs fifteen scenarios at two viewport sizes.
 For an existing Chromium executable, set CHROMIUM_PATH to its absolute path instead.
 
 Review staged files with `git diff --cached --stat` and
@@ -82,3 +82,23 @@ returns the English transcript for local matching against fixed phrases.
 Unexpected wording can fail to match. Recognition errors are possible.
 The app does not save recordings or transcripts. Live commands can cost credits.
 Add shared usage limits to both speech routes before public deployment.
+
+## Adapt a session with Sarvam 105B
+
+1. Start a fresh session and log a bench set. Choose **Adjust plan**.
+2. Type “Aaj energy kam hai, bench busy hai, 15 minutes hain.” Select
+   **Preview plan**. Expect low energy, 15 minutes and one remaining floor set.
+   The tally should still read 1 / 3. Decline the preview and check the log.
+3. Repeat and choose **Apply plan**. Expect 1 / 2, then log the floor set.
+   Check the finished sunrise and the two different exercises. Undo the last
+   set and confirm the earlier bench set is still there.
+4. A voice command outside the quick-command list can open an editable draft.
+   Review the transcript before sending it for a preview. The recording limit
+   is still five seconds. Use the text field for a longer request.
+
+The preview uses the existing server key. Only the check-in goes to the chat
+model. A live preview can use credits. Keep private details out of the text.
+The app matches time, equipment and energy to a limited bench/floor session.
+It never adds sets. Low energy or up to five minutes caps the offer at one
+remaining set. Up to 15 minutes caps it at two. These are prototype choices,
+not estimates of exercise duration. Refresh to reset the session.

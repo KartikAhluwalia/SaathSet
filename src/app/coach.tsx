@@ -3,6 +3,7 @@
 import { ChevronDown, LoaderCircle, RotateCcw, Square, Volume2, VolumeX } from "lucide-react";
 import { useState } from "react";
 import { cues, type Language, languages, type Tone, tones, workoutCue } from "../workout/cues";
+import { setCount } from "../workout/session";
 import Commands, { type CommandProps } from "./commands";
 import { useVoice } from "./use-voice";
 
@@ -77,7 +78,12 @@ export default function Coach({ session, dispatch }: CommandProps) {
         </label>
         {voice.error && <span role="alert">{voice.error}</span>}
       </div>
-      <Commands key={cue} session={session} dispatch={dispatch} quiet={voice.stop} />
+      <Commands
+        key={cue + session.active + count + (session.target ?? setCount)}
+        session={session}
+        dispatch={dispatch}
+        quiet={voice.stop}
+      />
     </div>
   );
 }

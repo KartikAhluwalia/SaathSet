@@ -7,22 +7,34 @@ export const exercises = {
 type Press = keyof typeof exercises;
 
 export type Session = {
+  readonly target?: number;
   readonly active: Press;
   readonly completed: readonly Press[];
 };
 
 export const initialSession: Session = { active: "bench", completed: [] };
 
-export function updateSession(session: Session, action: "log" | "swap" | "undo"): Session {
+export type Action = "log" | "swap" | "undo" | { active: Press; target: number };
+export function updateSession(session: Session, action: Action): Session {
   const { active, completed } = session;
   if (action === "undo") {
-    return completed.length ? { active, completed: completed.slice(0, -1) } : session;
+    return completed.length ? { ...session, completed: completed.slice(0, -1) } : session;
   }
-  if (completed.length >= setCount) return session;
+  const limit = session.target ?? setCount;
+  if (completed.length >= limit) return session;
+  if (typeof action === "object") {
+    if (
+      !Number.isInteger(action.target) ||
+      action.target <= completed.length ||
+      action.target > limit
+    )
+      return session;
+    return { ...session, active: action.active, target: action.target };
+  }
 
   if (action === "swap") {
-    return { active: active === "bench" ? "floor" : "bench", completed };
+    return { ...session, active: active === "bench" ? "floor" : "bench", completed };
   }
   // Record the actual press so a later equipment change can't rewrite history.
-  return { active, completed: [...completed, active] };
+  return { ...session, completed: [...completed, active] };
 }

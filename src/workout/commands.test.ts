@@ -30,3 +30,27 @@ it("logs and undoes only within session limits", () => {
   expect(interpret("log set", done)).toBe("complete");
   expect(interpret("undo last set", done)).toBe("undo");
 });
+
+it("recognises completion variants once after a low energy adjustment", () => {
+  const short = updateSession(initialSession, { active: "bench", target: 1 });
+  for (const phrase of [
+    "Set complete",
+    "The set is complete.",
+    "My set’s done!",
+    "Set completed.  ",
+    "I've finished the set.",
+    "Set complete ho gaya",
+    "सेट पूरा हो गया है।",
+  ]) {
+    expect(interpret(phrase, short)).toBe("log");
+    expect(interpret(phrase, updateSession(short, "log"))).toBe("complete");
+  }
+  for (const phrase of [
+    "Set is not complete",
+    "Set complete?",
+    "I feel tired and the set is incomplete",
+    "Don't mark the set complete",
+  ]) {
+    expect(interpret(phrase, short)).toBe("unknown");
+  }
+});

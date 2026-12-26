@@ -1,6 +1,6 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
-test("record, switch and undo without sending anything on cancel", async ({ page }) => {
+async function fakeMic(page: Page) {
   await page.addInitScript(() => {
     navigator.mediaDevices.getUserMedia = async () => {
       const context = new AudioContext();
@@ -12,6 +12,9 @@ test("record, switch and undo without sending anything on cancel", async ({ page
       return output.stream;
     };
   });
+}
+test("record, switch and undo without sending anything on cancel", async ({ page }) => {
+  await fakeMic(page);
   const replies = ["The bench is busy.", "Set done.", "Undo last set."];
   let calls = 0;
   await page.route("**/api/command", (route) =>
@@ -46,3 +49,39 @@ test("denying microphone access leaves the workout usable", async ({ page }) => 
   await page.getByRole("button", { name: "Log set 1" }).click();
   await expect(page.getByRole("button", { name: "Log set 2" })).toBeVisible();
 });
+
+for (const apply of [false, true]) {
+  test(`set complete works after a tiredness check-in with plan ${apply ? "applied" : "still open"}`, async ({
+    page,
+  }) => {
+    await fakeMic(page);
+    const replies = ["I am feeling tired.", apply ? "The set is complete." : "Set complete."];
+    await page.route("**/api/command", (r) =>
+      r.fulfill({ json: { transcript: replies.shift() } }),
+    );
+    await page.route("**/api/plan", (r) =>
+      r.fulfill({ json: { minutes: null, energy: "low", equipment: "keep" } }),
+    );
+    await page.goto("/");
+    const tap = (name: string) => page.getByRole("button", { name, exact: true }).click();
+    async function say() {
+      await tap("Voice command");
+      await expect(page.getByText("Send now")).toBeVisible();
+      await page.waitForTimeout(350);
+      await tap("Send now");
+    }
+    await say();
+    await expect(page.getByRole("textbox")).toHaveValue("I am feeling tired.");
+    await tap("Preview plan");
+    await expect(page.getByText("Apply plan")).toBeVisible();
+    if (apply) await tap("Apply plan");
+    await say();
+    await expect(page.getByLabel("Logged")).toHaveCount(1);
+    await expect(page.getByRole("textbox")).toHaveCount(0);
+    await expect(page.getByRole("listitem")).toHaveCount(apply ? 1 : 3);
+    if (apply)
+      await expect(page.getByRole("heading", { name: "Session complete" })).toBeVisible();
+    await tap("Undo last set");
+    await expect(page.getByLabel("Logged")).toHaveCount(0);
+  });
+}

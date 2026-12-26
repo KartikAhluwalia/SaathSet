@@ -1,11 +1,12 @@
 import { Mic, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { interpret } from "../workout/commands";
-import type { Session } from "../workout/session";
+import { type Action, type Session, setCount } from "../workout/session";
+import Planner from "./planner";
 
 export type CommandProps = {
   session: Session;
-  dispatch: (action: "log" | "swap" | "undo") => void;
+  dispatch: (action: Action) => void;
 };
 
 const hints = {
@@ -21,6 +22,8 @@ export default function Commands({
   quiet,
 }: CommandProps & { quiet: () => void }) {
   const [phase, setPhase] = useState<"idle" | "asking" | "recording" | "sending">("idle");
+  const [draft, setDraft] = useState<string | null>(null);
+  const canPlan = session.completed.length < (session.target ?? setCount);
   const [message, setMessage] = useState("");
   const pending = useRef<AbortController | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -43,7 +46,12 @@ export default function Commands({
       if (signal.aborted) return;
       const command = interpret(transcript, session);
       if (command === "log" || command === "swap" || command === "undo") dispatch(command);
-      else setMessage((transcript ? `Heard “${transcript}”. ` : "") + hints[command]);
+      else if (command === "unknown" && transcript && canPlan) {
+        setMessage(
+          `I heard “${transcript}”. No set logged. Try “set done” or review your check-in below.`,
+        );
+        if (draft === null) setDraft(transcript);
+      } else setMessage((transcript ? `Heard “${transcript}”. ` : "") + hints[command]);
     } catch {
       if (!signal.aborted) setMessage("Couldn’t hear that. Try again or use the buttons.");
     } finally {
@@ -121,33 +129,60 @@ export default function Commands({
   }
   const recording = phase === "recording";
   return (
-    <div className="commands">
-      {phase === "idle" ? (
-        <button type="button" onClick={start}>
-          <Mic size={18} />
-          Voice command
-        </button>
-      ) : (
-        <>
-          {recording ? (
-            <button type="button" onClick={() => recorder.current?.stop()}>
-              <Square size={14} fill="currentColor" />
-              Send now
-            </button>
-          ) : (
-            <span>{phase === "asking" ? "Waiting for mic…" : "Listening back…"}</span>
-          )}
-          <button type="button" onClick={cancel}>
-            Cancel
+    <>
+      <div className="commands">
+        {phase === "idle" ? (
+          <button type="button" onClick={start}>
+            <Mic size={18} />
+            Voice command
           </button>
-        </>
+        ) : (
+          <>
+            {recording ? (
+              <button type="button" onClick={() => recorder.current?.stop()}>
+                <Square size={14} fill="currentColor" />
+                Send now
+              </button>
+            ) : (
+              <span>{phase === "asking" ? "Waiting for mic…" : "Listening back…"}</span>
+            )}
+            <button type="button" onClick={cancel}>
+              Cancel
+            </button>
+          </>
+        )}
+        {draft === null && canPlan && phase === "idle" && (
+          <button
+            type="button"
+            onClick={() => {
+              quiet();
+              setDraft("");
+            }}
+          >
+            Adjust plan
+          </button>
+        )}
+        <p aria-live="polite">
+          {message ||
+            (recording
+              ? "Listening… Sends automatically after 5 seconds."
+              : "Try “bench busy” or “set done”. Sends up to 5s of audio to Sarvam.")}
+        </p>
+      </div>
+      {draft !== null && (
+        <fieldset className="plan-draft" disabled={phase !== "idle"}>
+          <Planner
+            key={draft}
+            session={session}
+            dispatch={dispatch}
+            draft={draft}
+            close={() => {
+              setDraft(null);
+              setMessage("");
+            }}
+          />
+        </fieldset>
       )}
-      <p aria-live="polite">
-        {message ||
-          (recording
-            ? "Listening… Sends automatically after 5 seconds."
-            : "Try “bench busy” or “set done”. Sends up to 5s of audio to Sarvam.")}
-      </p>
-    </div>
+    </>
   );
 }

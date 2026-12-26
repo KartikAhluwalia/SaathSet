@@ -407,7 +407,7 @@ p {
 .voice .cue-control {
   min-width: 44px;
 }
-.voice label:first-of-type {
+.voice label:where(:first-of-type) {
   margin-left: auto;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -434,4 +434,42 @@ p {
   flex-basis: 100%;
   font-size: 13px;
   color: var(--quiet);
+}
+.planner {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+  font-size: 15px;
+}
+.planner label {
+  font-weight: 750;
+}
+.planner textarea {
+  display: block;
+  width: 100%;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  padding: 10px;
+  margin: 8px 0;
+  border: 1px solid var(--quiet);
+  border-radius: 4px;
+}
+.planner p {
+  font-size: 14px;
+  color: var(--quiet);
+  margin: 5px 0;
+}
+.planner > div:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.planner button:first-child:enabled {
+  color: var(--track);
+}
+.plan-draft {
+  min-inline-size: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
 }

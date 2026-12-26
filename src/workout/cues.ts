@@ -10,6 +10,22 @@ function line(english: string, hindi: string, kannada: string) {
 }
 
 const buddy = {
+  shortDone: line(
+    "We made it fit your day. Nice work showing up.",
+    "आज जितना वक़्त था, उसमें कर लिया। अच्छा लगा साथ में।",
+    "ಇವತ್ತು ಸಿಕ್ಕ ಸಮಯದಲ್ಲಿ ಮಾಡಿದೆವು. ಚೆನ್ನಾಗಿತ್ತು!",
+  ),
+  shortBench: line(
+    "Just one on the bench, whenever you’re ready.",
+    "बस एक सेट बेंच पर। जब मन हो, शुरू करते हैं।",
+    "ಬೆಂಚ್ ಮೇಲೆ ಒಂದೇ ಸೆಟ್. ರೆಡಿ ಆದಾಗ ಶುರು ಮಾಡೋಣ.",
+  ),
+  shortFloor: line(
+    "Let’s keep it simple. One on the floor, then we’re done.",
+    "चलो, आज आसान रखते हैं। फ़्लोर पर बस एक सेट और।",
+    "ನೆಲದ ಮೇಲೆ ಒಂದೇ ಸೆಟ್. ಅಷ್ಟೇ ಸಾಕು.",
+  ),
+
   start: line(
     "You take the dumbbells. I’ll keep track. First set on the bench.",
     "डम्बल तुम्हारे, हिसाब मेरा। पहला सेट बेंच पर करते हैं।",
@@ -95,6 +111,22 @@ const buddy = {
 export type Cue = keyof typeof buddy;
 
 const calm: Record<Cue, Record<Language, string>> = {
+  shortDone: line(
+    "That’s your shorter session complete.",
+    "आज का छोटा सेशन पूरा हुआ।",
+    "ಇಂದಿನ ಚಿಕ್ಕ ಸೆಷನ್ ಮುಗಿಯಿತು.",
+  ),
+  shortBench: line(
+    "One set on the bench, at your pace.",
+    "अपनी गति से बेंच पर एक सेट करें।",
+    "ನಿಮ್ಮ ವೇಗದಲ್ಲಿ ಬೆಂಚ್ ಮೇಲೆ ಒಂದು ಸೆಟ್ ಮಾಡಿ.",
+  ),
+  shortFloor: line(
+    "One set on the floor, at your pace.",
+    "अपनी गति से फ़्लोर पर एक सेट करें।",
+    "ನಿಮ್ಮ ವೇಗದಲ್ಲಿ ನೆಲದ ಮೇಲೆ ಒಂದು ಸೆಟ್ ಮಾಡಿ.",
+  ),
+
   start: line(
     "Just the first set for now. Start on the bench at your pace.",
     "अभी बस पहले सेट पर ध्यान दें। बेंच पर अपनी गति से शुरू करें।",
@@ -178,9 +210,11 @@ const calm: Record<Cue, Record<Language, string>> = {
 };
 export const cues = { buddy, calm };
 
-export function workoutCue({ active, completed }: Session): Cue {
+export function workoutCue({ active, completed, target = setCount }: Session): Cue {
   const count = completed.length;
   const floor = active === "floor";
+  if (target < setCount && count === target) return "shortDone";
+  if (target < setCount && target - count === 1) return floor ? "shortFloor" : "shortBench";
   if (count === 0) return floor ? "floorStart" : "start";
   if (count === 1) {
     if (completed[0] !== active) return floor ? "swap" : "back";

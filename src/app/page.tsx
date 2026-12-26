@@ -6,7 +6,6 @@ import { exercises, initialSession, setCount, updateSession } from "../workout/s
 import Coach from "./coach";
 import Sunrise from "./sunrise";
 
-const sets = Array.from({ length: setCount }, (_, i) => i + 1);
 const numeral = (number: number) => String(number).padStart(2, "0");
 
 function Wordmark() {
@@ -34,15 +33,17 @@ function Wordmark() {
 export default function Workout() {
   const [session, dispatch] = useReducer(updateSession, initialSession);
   const { active, completed } = session;
-  const done = completed.length === setCount;
+  const target = session.target ?? setCount;
+  const sets = Array.from({ length: target }, (_, i) => i + 1);
+  const done = completed.length === target;
   const onBench = active === "bench";
-  const current = Math.min(completed.length + 1, setCount);
+  const current = Math.min(completed.length + 1, target);
   return (
     <main>
       <header>
         <Wordmark />
         <div className="tally" aria-live="polite" aria-atomic="true">
-          {completed.length} / {setCount} sets
+          {completed.length} / {target} {target === 1 ? "set" : "sets"}
           <div aria-hidden="true">
             {sets.map((n) => (
               <i key={n} className={n <= completed.length ? "filled" : ""} />

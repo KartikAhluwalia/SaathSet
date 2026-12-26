@@ -178,7 +178,9 @@ export default function Sunrise({ session }: { session: Session }) {
         </select>
         <ChevronDown size={16} aria-hidden="true" />
       </label>
-      {city !== "Text only" && <Skyline progress={count / setCount} delhi={city === "Delhi"} />}
+      {city !== "Text only" && (
+        <Skyline progress={count / (session.target ?? setCount)} delhi={city === "Delhi"} />
+      )}
     </div>
   );
 }
