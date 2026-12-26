@@ -1,10 +1,13 @@
 "use client";
 
-import { ArrowLeftRight, Check, Undo2 } from "lucide-react";
-import { useReducer } from "react";
-import { exercises, initialSession, setCount, updateSession } from "../workout/session";
+import { ArrowLeftRight, Check, Dumbbell, House, Undo2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { exercises, setCount } from "../workout/session";
+import { dateKey, today } from "../workout/week";
 import Coach from "./coach";
+import Dashboard from "./dashboard";
 import Sunrise from "./sunrise";
+import { useWeek } from "./use-week";
 
 const numeral = (number: number) => String(number).padStart(2, "0");
 
@@ -31,7 +34,30 @@ function Wordmark() {
 }
 
 export default function Workout() {
-  const [session, dispatch] = useReducer(updateSession, initialSession);
+  const { clock, log, temporary, dispatch } = useWeek();
+  const [train, setTrain] = useState(false);
+  const [checkIn, setCheckIn] = useState(false);
+  const [reset, setReset] = useState(false);
+  useEffect(() => {
+    function change() {
+      setTrain(location.hash === "#train");
+      setReset(false);
+      setCheckIn(false);
+      window.scrollTo(0, 0);
+    }
+    change();
+    window.addEventListener("hashchange", change);
+    return () => window.removeEventListener("hashchange", change);
+  }, []);
+  if (!clock)
+    return (
+      <main>
+        <header>
+          <Wordmark />
+        </header>
+      </main>
+    );
+  const session = today(log, clock);
   const { active, completed } = session;
   const target = session.target ?? setCount;
   const sets = Array.from({ length: target }, (_, i) => i + 1);
@@ -42,77 +68,143 @@ export default function Workout() {
     <main>
       <header>
         <Wordmark />
-        <div className="tally" aria-live="polite" aria-atomic="true">
-          {completed.length} / {target} {target === 1 ? "set" : "sets"}
-          <div aria-hidden="true">
-            {sets.map((n) => (
-              <i key={n} className={n <= completed.length ? "filled" : ""} />
-            ))}
+        {train ? (
+          <div className="tally" aria-live="polite" aria-atomic="true">
+            {completed.length} / {target} {target === 1 ? "set" : "sets"}
+            <div aria-hidden="true">
+              {sets.map((n) => (
+                <i key={n} className={n <= completed.length ? "filled" : ""} />
+              ))}
+            </div>
           </div>
-        </div>
+        ) : (
+          <span className="dateline">
+            {clock.toLocaleDateString("en-IN", {
+              weekday: "short",
+              day: "numeric",
+              month: "short",
+            })}
+          </span>
+        )}
       </header>
-      <div className="workout">
-        <section className="poster">
-          <div className="kicker">Upper body</div>
-          <h1 aria-live="polite">{done ? "Session complete" : exercises[active]}</h1>
-          <Sunrise session={session} />
-          <Coach session={session} dispatch={dispatch} />
-        </section>
-        <div className="details">
-          <div className="controls">
-            <button
-              type="button"
-              className="log"
-              onClick={() => dispatch("log")}
-              disabled={done}
-            >
-              <Check strokeWidth={3} size={24} />
-              {done ? "Complete" : `Log set ${current}`}
-            </button>
-            {!done && (
-              <button type="button" className="swap" onClick={() => dispatch("swap")}>
-                <ArrowLeftRight size={18} strokeWidth={2.4} />
-                {onBench ? "Bench busy? Switch to floor" : "Switch back to bench"}
-              </button>
-            )}
-          </div>
-          <section className="history">
-            <div className="legend">
-              <h2>Set log</h2>
+      {temporary && (
+        <p role="alert">Storage unavailable. This workout may disappear on refresh.</p>
+      )}
+      {!train ? (
+        <Dashboard
+          clock={clock}
+          log={log}
+          checkIn={() => {
+            setTrain(true);
+            setCheckIn(true);
+            history.pushState(null, "", "#train");
+            window.scrollTo(0, 0);
+          }}
+        />
+      ) : (
+        <div className="workout" key={dateKey(clock)}>
+          <section className="poster">
+            <div className="kicker">Upper body</div>
+            <h1 aria-live="polite">{done ? "Session complete" : exercises[active]}</h1>
+            <Sunrise session={session} />
+            <Coach
+              checkIn={checkIn && !done && completed.length === 0}
+              session={session}
+              dispatch={(action) => {
+                setCheckIn(false);
+                dispatch(action);
+              }}
+            />
+          </section>
+          <div className="details">
+            <div className="controls">
               <button
                 type="button"
-                onClick={() => dispatch("undo")}
-                disabled={!completed.length}
+                className="log"
+                onClick={() => dispatch("log")}
+                disabled={done}
               >
-                <Undo2 size={17} />
-                Undo last set
+                <Check strokeWidth={3} size={24} />
+                {done ? "Complete" : `Log set ${current}`}
               </button>
+              {!done && (
+                <button type="button" className="swap" onClick={() => dispatch("swap")}>
+                  <ArrowLeftRight size={18} strokeWidth={2.4} />
+                  {onBench ? "Bench busy? Switch to floor" : "Switch back to bench"}
+                </button>
+              )}
             </div>
-            <ol>
-              {sets.map((n) => {
-                const recorded = completed[n - 1];
-                const next = !done && n === current;
-                return (
-                  <li key={n} className={next ? "next" : ""}>
-                    <span className="ordinal">{numeral(n)}</span>
-                    {recorded || next ? (
-                      <span>{exercises[recorded ?? active]}</span>
-                    ) : (
-                      <span className="guide" aria-hidden="true" />
-                    )}
-                    {recorded ? (
-                      <Check aria-label="Logged" size={20} strokeWidth={3} />
-                    ) : (
-                      <span className="state">{next ? "Up next" : "Pending"}</span>
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
-            <p>Refreshing or closing this page clears your sets.</p>
-          </section>
+            <section className="history">
+              <div className="legend">
+                <h2>Set log</h2>
+                <button
+                  type="button"
+                  onClick={() => dispatch("undo")}
+                  disabled={!completed.length}
+                >
+                  <Undo2 size={17} />
+                  Undo last set
+                </button>
+              </div>
+              <ol>
+                {sets.map((n) => {
+                  const recorded = completed[n - 1];
+                  const next = !done && n === current;
+                  return (
+                    <li key={n} className={next ? "next" : ""}>
+                      <span className="ordinal">{numeral(n)}</span>
+                      {recorded || next ? (
+                        <span>{exercises[recorded ?? active]}</span>
+                      ) : (
+                        <span className="guide" aria-hidden="true" />
+                      )}
+                      {recorded ? (
+                        <Check aria-label="Logged" size={20} strokeWidth={3} />
+                      ) : (
+                        <span className="state">{next ? "Up next" : "Pending"}</span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+              <p>
+                {temporary ? "Temporary session." : "Today’s sets are saved on this browser."}
+              </p>
+              {(completed.length > 0 || target !== setCount || !onBench) &&
+                (reset ? (
+                  <div className="legend">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        dispatch("reset");
+                        setReset(false);
+                      }}
+                    >
+                      Clear today’s sets
+                    </button>
+                    <button type="button" onClick={() => setReset(false)}>
+                      Keep sets
+                    </button>
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => setReset(true)}>
+                    Reset session
+                  </button>
+                ))}
+            </section>
+          </div>
         </div>
-      </div>
+      )}
+      <nav className="dock" aria-label="Main">
+        <a href="#today" aria-current={!train ? "page" : undefined}>
+          <House size={20} />
+          Today
+        </a>
+        <a href="#train" aria-current={train ? "page" : undefined}>
+          <Dumbbell size={20} />
+          Train
+        </a>
+      </nav>
     </main>
   );
 }

@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 export const viewport: Viewport = { themeColor: "#faf6eb" };
 
 export const metadata: Metadata = {
-  title: "Upper body · SaathSet",
+  title: "SaathSet · Training journal",
   description: "Log your sets and change equipment mid-workout.",
 };
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, MapPin } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { type Session, setCount } from "../workout/session";
 
@@ -160,9 +160,23 @@ function Skyline({ progress, delhi }: { progress: number; delhi: boolean }) {
   );
 }
 
-export default function Sunrise({ session }: { session: Session }) {
+export default function Sunrise({
+  session,
+  daylight,
+}: {
+  session: Session;
+  daylight?: number;
+}) {
   const count = session.completed.length;
   const [city, setCity] = useState("Bengaluru");
+  useEffect(() => {
+    try {
+      const v = localStorage.getItem("saathset.city");
+      if (v === "Delhi" || v === "Text only") setCity(v);
+    } catch {
+      /* Optional preference */
+    }
+  }, []);
   return (
     <div className="sunrise">
       <label className="scene-picker">
@@ -170,7 +184,14 @@ export default function Sunrise({ session }: { session: Session }) {
         <select
           aria-label="Workout backdrop"
           value={city}
-          onChange={(event) => setCity(event.target.value)}
+          onChange={(event) => {
+            setCity(event.target.value);
+            try {
+              localStorage.setItem("saathset.city", event.target.value);
+            } catch {
+              /* Optional preference */
+            }
+          }}
         >
           <option>Bengaluru</option>
           <option>Delhi</option>
@@ -179,7 +200,10 @@ export default function Sunrise({ session }: { session: Session }) {
         <ChevronDown size={16} aria-hidden="true" />
       </label>
       {city !== "Text only" && (
-        <Skyline progress={count / (session.target ?? setCount)} delhi={city === "Delhi"} />
+        <Skyline
+          progress={daylight ?? count / (session.target ?? setCount)}
+          delhi={city === "Delhi"}
+        />
       )}
     </div>
   );

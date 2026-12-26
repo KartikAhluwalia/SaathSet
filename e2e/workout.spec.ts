@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("switch after one set, finish, then correct the last set", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#train");
   const button = (name: string) => page.getByRole("button", { name });
   const rows = page.getByRole("listitem");
 
@@ -24,7 +24,7 @@ test("switch after one set, finish, then correct the last set", async ({ page })
 });
 
 test("the log distinguishes completed, current and pending sets", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#train");
   const rows = page.getByRole("listitem");
   await expect(rows).toHaveText([/bench press.*Up next/, /Pending/, /Pending/]);
   await page.getByRole("button", { name: "Log set 1" }).click();
@@ -36,7 +36,7 @@ test("the log distinguishes completed, current and pending sets", async ({ page 
 
 test("sunrise follows logged sets even after changing city or exercise", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/#train");
   const scene = page.getByLabel("Workout backdrop");
   const train = page.locator(".train");
   const position = () => train.evaluate((el) => getComputedStyle(el).transform);

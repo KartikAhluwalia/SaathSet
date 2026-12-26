@@ -10,17 +10,22 @@ import {
 import { useRecorder } from "./use-recorder";
 
 const key = "saathset.profile.v1";
-type Props = Preferences & { apply: (p: Preferences) => void; quiet: () => void };
+type Props = Preferences & {
+  onProfile?: (p: Data | null) => void;
+  apply: (p: Preferences) => void;
+  quiet: () => void;
+};
 export default function Profile(props: Props) {
   const [saved, setSaved] = useState<Data | null>(null);
   const [open, setOpen] = useState(false);
-  const initial = useRef(props.apply);
+  const initial = useRef(props);
   useEffect(() => {
     try {
       const p = readProfile(JSON.parse(localStorage.getItem(key) ?? "null"));
       if (p) {
         setSaved(p);
-        initial.current(p);
+        initial.current.apply(p);
+        initial.current.onProfile?.(p);
       }
     } catch {
       /* Private browsing can disable storage. */
@@ -50,6 +55,7 @@ export default function Profile(props: Props) {
           close={() => setOpen(false)}
           save={(p) => {
             setSaved(p);
+            props.onProfile?.(p);
             props.apply(p ?? { tone: "buddy", language: "en-IN" });
             setOpen(false);
           }}

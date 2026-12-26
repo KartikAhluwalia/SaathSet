@@ -29,7 +29,7 @@ async function openWorkout(page: Page) {
     calls.push(new URL(route.request().url()).search);
     return route.fulfill({ json: { audio } });
   });
-  await page.goto("/");
+  await page.goto("/#train");
   return calls;
 }
 
@@ -95,7 +95,7 @@ test("a late response cannot speak over the current exercise", async ({ page }) 
     if (cue === "start") await gate;
     await route.fulfill({ json: { audio: silentClip() } });
   });
-  await page.goto("/");
+  await page.goto("/#train");
   await button(page, "Start coach").click();
   await expect.poll(() => calls).toEqual(["start"]);
   await button(page, "Bench busy? Switch to floor").click();
@@ -109,7 +109,7 @@ test("a late response cannot speak over the current exercise", async ({ page }) 
 
 test("a voice outage leaves logging and undo available", async ({ page }) => {
   await page.route("**/api/coach?*", (route) => route.fulfill({ status: 503 }));
-  await page.goto("/");
+  await page.goto("/#train");
   await button(page, "Start coach").click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText("Sarvam key");
   await button(page, "Log set 1").click();

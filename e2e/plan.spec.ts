@@ -6,7 +6,7 @@ test("the user controls when to shorten a workout and retains the bench set", as
   await page.route("**/api/plan", (r) =>
     r.fulfill({ json: { minutes: 15, energy: "low", equipment: "floor" } }),
   );
-  await page.goto("/");
+  await page.goto("/#train");
   const click = (name: string) => page.getByRole("button", { name, exact: true }).click();
   await click("Log set 1");
   for (const choice of ["Keep current plan", "Apply plan"]) {
@@ -26,7 +26,7 @@ test("the user controls when to shorten a workout and retains the bench set", as
 });
 test("a failed check-in leaves the original workout usable", async ({ page }) => {
   await page.route("**/api/plan", (r) => r.fulfill({ status: 502 }));
-  await page.goto("/");
+  await page.goto("/#train");
   await page.getByText("Adjust plan").click();
   await page.getByRole("textbox").fill("short workout");
   await page.getByText("Preview plan").click();
@@ -44,7 +44,7 @@ test("feeling low prompts a choice without spending credits or silently shorteni
     calls++;
     return route.fulfill({ status: 422 });
   });
-  await page.goto("/");
+  await page.goto("/#train");
   const click = (name: string) => page.getByRole("button", { name, exact: true }).click();
   await click("Log set 1");
   await click("Adjust plan");
@@ -70,7 +70,7 @@ test("a mood clarification can be declined and edits retain time and equipment d
           : { minutes: 10, energy: "unknown", equipment: "floor" },
     }),
   );
-  await page.goto("/");
+  await page.goto("/#train");
   await page.getByText("Adjust plan").click();
   await page.getByRole("textbox").fill("Mann udaas hai");
   await page.getByText("Preview plan").click();

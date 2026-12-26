@@ -8,7 +8,7 @@ import Commands, { type CommandProps } from "./commands";
 import Profile from "./profile";
 import { useVoice } from "./use-voice";
 
-export default function Coach({ session, dispatch }: CommandProps) {
+export default function Coach({ session, dispatch, checkIn }: CommandProps) {
   const cue = workoutCue(session);
   const count = session.completed.length;
   const [language, setLanguage] = useState<Language>("en-IN");
@@ -80,6 +80,7 @@ export default function Coach({ session, dispatch }: CommandProps) {
         {voice.error && <span role="alert">{voice.error}</span>}
       </div>
       <Commands
+        checkIn={checkIn}
         key={cue + session.active + count + (session.target ?? setCount)}
         session={session}
         dispatch={dispatch}

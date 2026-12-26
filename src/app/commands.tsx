@@ -7,6 +7,7 @@ import { useRecorder } from "./use-recorder";
 
 export type CommandProps = {
   session: Session;
+  checkIn?: boolean;
   dispatch: (action: Action) => void;
 };
 
@@ -21,8 +22,9 @@ export default function Commands({
   session,
   dispatch,
   quiet,
+  checkIn,
 }: CommandProps & { quiet: () => void }) {
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setDraft] = useState<string | null>(checkIn ? "" : null);
   const canPlan = session.completed.length < (session.target ?? setCount);
   const { phase, start, send, cancel, recording, message, setMessage } = useRecorder(
     quiet,

@@ -4,7 +4,7 @@
 
 Use Node 22.13 or later with npm. From the repository root, run `npm ci` once, then
 `npm run dev`. Open the local address printed in the terminal.
-Workout logging and automated tests run without an API key. Reloading clears the session.
+Workout logging and automated tests run without an API key. Open Train to log sets. Refresh restores today’s session on the same browser.
 
 ## How to review this change
 
@@ -21,7 +21,7 @@ Workout logging and automated tests run without an API key. Reloading clears the
 | Log the first set, then choose “Bench busy?” | 1 of 3, first set still a bench press, floor press selected |
 | Log sets 2 and 3 | Bench, floor, floor. Further logging is disabled |
 | Undo, switch back to bench, log again | Bench, floor, bench |
-| Refresh | Starts a fresh session |
+| Refresh | Restores today’s session |
 
 ## Before committing
 
@@ -101,13 +101,26 @@ model. A live preview can use credits. Keep private details out of the text.
 The app matches time, equipment and energy to a limited bench/floor session.
 It never adds sets. Low energy or up to five minutes caps the offer at one
 remaining set. Up to 15 minutes caps it at two. These are prototype choices,
-not estimates of exercise duration. Refresh to reset the session.
+not estimates of exercise duration. Use Reset session to clear today’s log.
 
 ### Training profile
 
-Open **Set up my profile** below the voice controls. Record a short introduction
+Open **Set up my profile** on Today or below the voice controls. Record a short introduction
 or type “I train four days per week for 45 minutes to build muscle. Coach me in Hindi.”
 Check the transcript before Autofill. Correct the days, save and reload. Verify the
 coach language and the weekly summary. Editing or removing a profile should leave
-any sets already logged in the open session untouched. Refresh still clears sets.
+any sets already logged in the open session untouched. Refresh preserves sets.
 Manual setup needs no API calls. Only the confirmed fields persist in this browser.
+
+## Today and Train
+
+Open / for Today and /#train for the workout. Set a weekly target in your
+profile. Choose a city, log one bench set, switch to floor and refresh.
+Check that Today offers Resume workout. Complete the session and check
+that one day is marked. Undo the last set and verify the mark disappears.
+A shortened, completed session counts as one day too.
+
+Dates use the device calendar, Monday to Sunday. This version keeps one
+session per local date in the current browser. Reset session asks before
+clearing today's entry. Profiles and training history are separate. Removing
+a profile does not erase history. Clear site data to erase all local records.

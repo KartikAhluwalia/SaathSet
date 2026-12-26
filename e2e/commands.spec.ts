@@ -20,7 +20,7 @@ test("record, switch and undo without sending anything on cancel", async ({ page
   await page.route("**/api/command", (route) =>
     route.fulfill({ json: { transcript: replies[calls++] } }),
   );
-  await page.goto("/");
+  await page.goto("/#train");
   const click = (name: string) => page.getByRole("button", { name, exact: true }).click();
   await click("Log set 1");
   await click("Voice command");
@@ -43,7 +43,7 @@ test("denying microphone access leaves the workout usable", async ({ page }) => 
       throw new Error("Denied");
     };
   });
-  await page.goto("/");
+  await page.goto("/#train");
   await page.getByRole("button", { name: "Voice command" }).click();
   await expect(page.getByText(/Mic unavailable/)).toBeVisible();
   await page.getByRole("button", { name: "Log set 1" }).click();
@@ -62,7 +62,7 @@ for (const apply of [false, true]) {
     await page.route("**/api/plan", (r) =>
       r.fulfill({ json: { minutes: null, energy: "low", equipment: "keep" } }),
     );
-    await page.goto("/");
+    await page.goto("/#train");
     const tap = (name: string) => page.getByRole("button", { name, exact: true }).click();
     async function say() {
       await tap("Voice command");
@@ -94,7 +94,7 @@ test("profile speech is reviewed separately from workout commands", async ({ pag
   await page.route("**/api/profile", (r) =>
     r.fulfill({ json: { days: 4, minutes: 45, language: "hi-IN", goal: "Build muscle" } }),
   );
-  await page.goto("/");
+  await page.goto("/#train");
   const tap = (name: string) => page.getByRole("button", { name, exact: true }).click();
   await tap("Log set 1");
   await page.getByText("Set up my profile", { exact: false }).click();
@@ -123,7 +123,7 @@ test("manual setup and cancel work without Sarvam", async ({ page }) => {
     calls++;
     return r.abort();
   });
-  await page.goto("/");
+  await page.goto("/#train");
   const open = page.getByText(/Set up my profile/);
   await open.click();
   await page.getByLabel("First name").fill("Test");
