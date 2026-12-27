@@ -57,6 +57,30 @@ export async function loadCloud(
   const queue = writeQueue(report);
   const log = readLog(Object.fromEntries(sessions.data.map((row) => [row.workout_date, row])));
   const store = {
+    kitchen() {
+      return db
+        .from("kitchen_entries")
+        .select("id,kind,body,created_at")
+        .order("created_at", { ascending: false })
+        .limit(50);
+    },
+    addEntry(kind: string, body: string) {
+      return db
+        .from("kitchen_entries")
+        .insert({ kind, body })
+        .select("id,kind,body,created_at")
+        .single();
+    },
+    removeEntry(id: string) {
+      return db.from("kitchen_entries").delete().eq("id", id);
+    },
+    recipe(connection_id: string, action_name: string, recipe_id?: string) {
+      return db.rpc("kitchen_share", {
+        connection_id,
+        action_name,
+        recipe_id: recipe_id ?? null,
+      });
+    },
     note(pair: string, message?: string) {
       return db.rpc("family_note", { pair, message: message ?? null });
     },

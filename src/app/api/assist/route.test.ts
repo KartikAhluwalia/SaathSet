@@ -66,3 +66,60 @@ it("handles a rejected scan", async () => {
   mock(true, { job_id: "id-1" }, { status: "rejected" });
   expect((await POST(request("sheet"))).status).toBe(422);
 });
+
+it("formats a family recipe with amounts and ordered steps", async () => {
+  mock(true, {
+    choices: [
+      {
+        message: {
+          content: JSON.stringify({
+            title: "Dahi",
+            ingredients: ["1 bowl curd"],
+            steps: ["Whisk", "Serve"],
+          }),
+        },
+      },
+    ],
+  });
+  expect((await (await POST(request("recipe"))).json()).card).toContain("1. Whisk\n2. Serve");
+});
+it("rejects incomplete pantry results", async () => {
+  mock(true, { choices: [{ message: { content: '{"title":"Dal"}' } }] });
+  expect((await POST(request("pantry"))).status).toBe(422);
+});
+it("rejects negative estimates", async () => {
+  mock(true, {
+    choices: [
+      {
+        message: {
+          content: JSON.stringify({
+            portion: "1 bowl",
+            protein: -1,
+            carbs: 10,
+            fat: 4,
+            side: "curd",
+          }),
+        },
+      },
+    ],
+  });
+  expect((await POST(request("meal"))).status).toBe(422);
+});
+it("labels approximate meal values", async () => {
+  mock(true, {
+    choices: [
+      {
+        message: {
+          content: JSON.stringify({
+            portion: "1 bowl",
+            protein: 9,
+            carbs: 10,
+            fat: 4,
+            side: "curd",
+          }),
+        },
+      },
+    ],
+  });
+  expect((await (await POST(request("meal"))).json()).card).toContain("Rough estimate");
+});

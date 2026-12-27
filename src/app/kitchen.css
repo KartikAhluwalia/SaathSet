@@ -1,0 +1,78 @@
+.kitchen {
+  margin: 30px auto 108px;
+  overflow-wrap: anywhere;
+}
+.kitchen h1 {
+  font-size: clamp(44px, 8vw, 94px);
+  margin: 12px 0 26px;
+}
+.kitchen-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 6vw;
+}
+.kitchen :where(h2, label) {
+  display: block;
+  font-weight: 750;
+  margin: 18px 0 12px;
+}
+.kitchen :where(textarea, select) {
+  display: block;
+  margin: 10px 0;
+  width: 100%;
+  border: 1px solid var(--quiet);
+  background: transparent;
+  color: inherit;
+  font: 400 16px / 1.5 sans-serif;
+  padding: 12px;
+}
+.kitchen :where(textarea) {
+  min-height: 122px;
+}
+.kitchen :where(button, summary, a) {
+  color: var(--track);
+  font-weight: 750;
+  padding: 10px 6px;
+  min-height: 46px;
+  cursor: pointer;
+}
+.kitchen .log {
+  width: 100%;
+  color: white;
+  padding: 14px;
+  justify-content: center;
+  margin: 12px 0;
+}
+.kitchen :where(p) {
+  white-space: pre-wrap;
+  line-height: 1.55;
+}
+.kitchen :where(small) {
+  display: block;
+  line-height: 1.5;
+}
+.kitchen :where(article, details) {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.modes {
+  display: flex;
+  flex-wrap: wrap;
+  border-block: 1px solid;
+}
+.modes [aria-pressed="true"] {
+  background: var(--ink, #222);
+  color: var(--paper);
+}
+@media (max-width: 740px) {
+  .kitchen-grid {
+    display: block;
+  }
+  .dock a {
+    flex-direction: column;
+    gap: 3px;
+    font-size: 13px;
+    width: 25%;
+  }
+}

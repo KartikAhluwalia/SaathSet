@@ -194,3 +194,19 @@ you replace the request, review it, then choose Use my request (105B). For faile
 enter preferences manually. This does not copy exact exercises or sets.
 Per signed-in account per clock hour: five scan attempts and forty note AI actions.
 Live API access, costs and voice quality require manual verification.
+
+## Meals · Patch 21
+
+Run supabase/migrations/20261228000100_kitchen.sql once after the family and notes migrations.
+Guest entries are browser-local and shared across guests on that browser. Signed-in history shows
+the most recent 50 private entries. A shared recipe is a separate copy, one per connection per
+sender. Stop sharing or disconnect to remove it. Deleting a private entry does not retract copies.
+
+1. In Meals log a portioned meal, save, reload, then delete. Verify a second account cannot see it.
+2. Speak an introduction to a recipe, append another recording and correct the English transcript.
+   Format, edit, and save. Confirm that no sharing occurred. Open Family table and share with one
+   connection. Refresh on that account and verify the recipe. Stop sharing and refresh again.
+3. From my kitchen: try paneer, cumin and spinach. Review the suggestion before saving.
+4. Voice uses Saaras. The signed-in AI actions use 105B and share the notes quota of 40 requests
+   per account per hour. Estimates are model-generated and vary with portion assumptions.
+   API tests mock responses. Check availability and transcription with a real account.
