@@ -1,43 +1,85 @@
 # SaathSet
-A voice-first fitness companion for Indian families, bringing together adaptive workouts, posture analysis, personalised nutrition and shared family fitness goals. Powered by Sarvam AI.
 
-## Try a workout
+**[Try SaathSet](https://saathset.vercel.app/) · [Watch the short demo](https://youtube.com/shorts/BBcKQmn2tdo) · [Testing guide](TESTING.md)**
 
-You finish one set of dumbbell bench presses and someone takes the bench. Tap **Bench busy? Switch to floor**. SaathSet keeps your first set and changes the next exercise to a floor press. Finish the two remaining sets and the sunrise over Bengaluru or Delhi is complete.
+*Sarvam Year-End Hackathon · Hit the Gym*
 
-Choose **Buddy** or **Calm**, pick English, Hindi or Kannada, then tap **Start coach** once. Sarvam Bulbul reads a short cue as you log each set or change equipment. For example, after one bench set and two floor sets, Buddy says “One on the bench, two on the floor. Good call changing the plan.”
+You’ve finished one set. Someone takes the bench. Say **“Bench busy hai”** and SaathSet switches you to a floor press. The first set stays in your log. As you finish each set, the sun rises over Bengaluru or Delhi.
 
-This prototype tracks one three-set workout. You log sets manually. **Undo last set** corrects the log quietly. Refreshing clears the session.
+https://github.com/user-attachments/assets/f93399e2-10ca-4240-bf42-33fae901caef
+
+## Try it in a minute
+
+1. Open the [live app](https://saathset.vercel.app/) as a guest. Choose **Start workout**, then **Start coach**. Pick English, Hindi or Kannada.
+2. Log a set. Tap **Voice command** and say “bench busy”. Check that your first set still says bench press. Say “set complete” to log the next one.
+3. On **Today**, choose **Build a routine**. Try “20 minutes at home, legs, just dumbbells”. Review the choices before you begin. You can also set everything manually.
+4. Record reps and optional total weight. Swap a movement, skip the rest timer, or undo a set. Completing either workout marks the day once.
+
+## Why I built it
+
+I live in Bengaluru and my mother lives in Delhi. We have different routines, but I want both of us to be able to talk about a workout in our own words. I started with two everyday interruptions I know well — a crowded gym and a long day at work.
+
+## How it works
+
+```mermaid
+flowchart TD
+    UI["SaathSet · Next.js and React"]
+    UI -->|Guest| G["Browser storage"]
+    UI -->|Sign in| A["Supabase Auth"]
+    A -->|User session| D["Postgres · owner-only row policies"]
+    UI -->|Profile and daily log| D
+    UI -->|Voice or text| API["Next.js server routes"]
+    API -->|Audio| S["Saaras · transcription and translation"]
+    API -->|Check-in or preferences| M["Sarvam 105B · structured fields"]
+    API -->|Coaching cues| B["Bulbul · speech"]
+    UI --> R["TypeScript workout rules"]
+    R --> L["Exercise selection, swaps and set history"]
+```
+
+| Interaction | What SaathSet does |
+| --- | --- |
+| Speak a command | Saaras returns text. A small command parser checks whether the action makes sense for the current press session. |
+| Describe your day | Sarvam 105B extracts constraints. You preview changes and choose whether to apply them. |
+| Build a routine | A local planner filters 36 movements by equipment and focus. Time, experience and energy affect the number of sets. The weekly split uses your training frequency and completed days. |
+| Hear the coach | Bulbul voices short cues in the quick press workout. Replay uses the current clip. Manual controls remain available during an outage. |
 
 ## Run locally
 
-Use Node.js 22.13 or later and npm.
+Use Node.js 22.13 or newer. From the repository root, run
 
 ```sh
-git clone https://github.com/KartikAhluwalia/SaathSet.git
-cd SaathSet
 npm ci
+npm run dev
 ```
 
-The workout and written cues work without an account. To enable speech, create an API key in [Sarvam Indus](https://indus.sarvam.ai/key-management). Create a file named `.env.local` beside `package.json` and replace the placeholder locally.
+Open [localhost:3000](http://localhost:3000). Guest logging and manual planning work without credentials. For voice and cloud features, create an ignored `.env.local` file and restart the server.
 
 ```dotenv
-SARVAM_API_KEY=your_key_here
+SARVAM_API_KEY=
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=
 ```
 
-Keep this file out of Git. Start the server with `npm run dev` and open [localhost:3000](http://localhost:3000) or the address printed in the terminal.
+- Keep the Sarvam key server-side. Use a Supabase publishable key for the browser.
+- For a fresh Supabase project, run the SQL files in [migrations](supabase/migrations) in filename order. Existing installations with the profile and session tables need only the routines migration.
+- Set your Supabase Auth site URL to the deployment URL, allow the local callback, and configure email delivery for public registrations. Add the same environment variables to Vercel before deployment.
+- Use HTTPS or localhost for the microphone. Text and buttons work without microphone access.
 
-## How speech works
-
-The app chooses a written cue based on the completed sets and selected equipment. A Next.js server route validates the cue, language and style before sending the text to Bulbul. The API key stays on the server. The browser can replay its last clip locally. New speech requests can use credits.
-
-## Test the app
-
-Stop the dev server before running the checks. The browser tests use sample audio so you can run them without a Sarvam key.
+## Verify a change
 
 ```sh
-npx playwright install chromium --only-shell
+npx playwright install chromium
 npm run check && npm run test:e2e
 ```
 
-See [TESTING.md](TESTING.md) for the manual voice test and equipment switching checklist.
+The checks cover linting, TypeScript, Vitest, a production build and Playwright on desktop and mobile viewports. Browser tests simulate external services. Follow [TESTING.md](TESTING.md) for the live two-account test.
+
+## Data and limitations
+
+Guest history stays in the current browser. Signing in opens a separate account log. A signed-in profile stores preferences and backdrop. Each local calendar date has one press session and one optional routine. The app fetches the latest 30 session dates. Wait for **Cloud · Saved** before closing the tab. Refresh on another device to load changes. Concurrent edits to the same day use the last save.
+
+Voice requests send audio to Sarvam. Profile and planning requests send the text you submit. SaathSet does not store recordings or free-text check-ins in the workout tables. Spoken set commands and spoken coaching currently belong to the quick press workout. The routine builder accepts spoken preferences and uses manual set logging.
+
+## Next
+
+Family invitations with opt-in progress sharing, a shared walking goal across cities, and meal ideas from family recipes.
