@@ -83,7 +83,9 @@ export default function Dashboard({
         <p className="weeknote">
           {target && count >= target
             ? "Weekly goal reached."
-            : "Finish your session to mark a day."}
+            : done
+              ? "Today counts towards your week."
+              : "Finish your session to mark a day."}
         </p>
       </section>
       <section className="daily">

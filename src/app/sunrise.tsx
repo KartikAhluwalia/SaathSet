@@ -2,8 +2,8 @@
 
 import { ChevronDown, MapPin } from "lucide-react";
 import { useEffect, useState } from "react";
-
 import { type Session, setCount } from "../workout/session";
+import { useCloud } from "./cloud";
 
 // Positions are fractions of the set log, not a clock or the user's location.
 const light = [
@@ -168,15 +168,16 @@ export default function Sunrise({
   daylight?: number;
 }) {
   const count = session.completed.length;
+  const cloud = useCloud();
   const [city, setCity] = useState("Bengaluru");
   useEffect(() => {
     try {
-      const v = localStorage.getItem("saathset.city");
+      const v = cloud ? cloud.city : localStorage.getItem("saathset.city");
       if (v === "Delhi" || v === "Text only") setCity(v);
     } catch {
       /* Optional preference */
     }
-  }, []);
+  }, [cloud]);
   return (
     <div className="sunrise">
       <label className="scene-picker">
@@ -187,7 +188,8 @@ export default function Sunrise({
           onChange={(event) => {
             setCity(event.target.value);
             try {
-              localStorage.setItem("saathset.city", event.target.value);
+              if (cloud) cloud.saveCity(event.target.value);
+              else localStorage.setItem("saathset.city", event.target.value);
             } catch {
               /* Optional preference */
             }

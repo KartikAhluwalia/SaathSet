@@ -7,6 +7,7 @@ import {
   readFields,
   readProfile,
 } from "../workout/profile";
+import { useCloud } from "./cloud";
 import { useRecorder } from "./use-recorder";
 
 const key = "saathset.profile.v1";
@@ -16,12 +17,15 @@ type Props = Preferences & {
   quiet: () => void;
 };
 export default function Profile(props: Props) {
+  const cloud = useCloud();
   const [saved, setSaved] = useState<Data | null>(null);
   const [open, setOpen] = useState(false);
   const initial = useRef(props);
   useEffect(() => {
     try {
-      const p = readProfile(JSON.parse(localStorage.getItem(key) ?? "null"));
+      const p = cloud
+        ? cloud.profile
+        : readProfile(JSON.parse(localStorage.getItem(key) ?? "null"));
       if (p) {
         setSaved(p);
         initial.current.apply(p);
@@ -30,7 +34,7 @@ export default function Profile(props: Props) {
     } catch {
       /* Private browsing can disable storage. */
     }
-  }, []);
+  }, [cloud]);
   return (
     <div className="identity">
       <button
@@ -73,6 +77,7 @@ function Editor({
   close,
   save,
 }: Props & { saved: Data | null; close: () => void; save: (p: Data | null) => void }) {
+  const cloud = useCloud();
   const dialog = useRef<HTMLDialogElement>(null);
   const [bio, setBio] = useState("");
   const [draft, setDraft] = useState<Partial<Data>>(saved ?? { language, tone });
@@ -115,7 +120,8 @@ function Editor({
   }
   function commit(p: Data | null) {
     try {
-      if (p) localStorage.setItem(key, JSON.stringify(p));
+      if (cloud) cloud.saveProfile(p);
+      else if (p) localStorage.setItem(key, JSON.stringify(p));
       else localStorage.removeItem(key);
       save(p);
     } catch {
@@ -130,7 +136,10 @@ function Editor({
           Close
         </button>
       </div>
-      <p>Speak, type or fill in the fields yourself. Saved on this browser only.</p>
+      <p>
+        Speak, type or fill in the fields yourself.{" "}
+        {cloud ? "Saved to your account." : "Saved on this browser only."}
+      </p>
       <textarea
         aria-label="Introduction"
         maxLength={300}

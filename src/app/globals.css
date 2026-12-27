@@ -724,3 +724,19 @@ html {
     padding: 12px 0;
   }
 }
+.account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 14px;
+  padding: 0 max(16px, calc((100% - 1080px) / 2));
+}
+.account > :where(button) {
+  color: inherit;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

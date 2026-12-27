@@ -4,6 +4,8 @@ import { ArrowLeftRight, Check, Dumbbell, House, Undo2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { exercises, setCount } from "../workout/session";
 import { dateKey, today } from "../workout/week";
+import Account from "./account";
+import { useCloud } from "./cloud";
 import Coach from "./coach";
 import Dashboard from "./dashboard";
 import Sunrise from "./sunrise";
@@ -33,7 +35,15 @@ function Wordmark() {
   );
 }
 
-export default function Workout() {
+export default function Page() {
+  return (
+    <Account>
+      <Workout />
+    </Account>
+  );
+}
+function Workout() {
+  const cloud = useCloud();
   const { clock, log, temporary, dispatch } = useWeek();
   const [train, setTrain] = useState(false);
   const [checkIn, setCheckIn] = useState(false);
@@ -168,7 +178,11 @@ export default function Workout() {
                 })}
               </ol>
               <p>
-                {temporary ? "Temporary session." : "Today’s sets are saved on this browser."}
+                {cloud
+                  ? "Reload on another device to see saved sets."
+                  : temporary
+                    ? "Temporary session."
+                    : "Today’s sets are saved on this browser."}
               </p>
               {(completed.length > 0 || target !== setCount || !onBench) &&
                 (reset ? (

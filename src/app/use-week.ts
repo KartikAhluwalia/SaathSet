@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { type Action, updateSession } from "../workout/session";
 import { dateKey, type Log, readLog, today } from "../workout/week";
+import { useCloud } from "./cloud";
 
 const key = "saathset.training.v1";
 export function useWeek() {
+  const cloud = useCloud();
   const [clock, setClock] = useState<Date | null>(null);
   const [log, setLog] = useState<Log>({});
   const current = useRef<Log>({});
@@ -12,7 +14,9 @@ export function useWeek() {
     function refresh() {
       setClock(new Date());
       try {
-        current.current = readLog(JSON.parse(localStorage.getItem(key) ?? "{}"));
+        current.current = cloud
+          ? cloud.log
+          : readLog(JSON.parse(localStorage.getItem(key) ?? "{}"));
         setLog(current.current);
       } catch {
         setTemporary(true);
@@ -22,7 +26,7 @@ export function useWeek() {
     const timer = setInterval(() => setClock(new Date()), 30000);
     const tick = () => setClock(new Date());
     function sync(event: StorageEvent) {
-      if (event.key === key || event.key === null) refresh();
+      if (!cloud && (event.key === key || event.key === null)) refresh();
     }
     window.addEventListener("storage", sync);
     window.addEventListener("focus", tick);
@@ -31,7 +35,7 @@ export function useWeek() {
       window.removeEventListener("storage", sync);
       window.removeEventListener("focus", tick);
     };
-  }, []);
+  }, [cloud]);
   function dispatch(action: Action | "reset") {
     const now = new Date();
     const day = dateKey(now);
@@ -45,7 +49,8 @@ export function useWeek() {
     current.current = next;
     setLog(next);
     try {
-      localStorage.setItem(key, JSON.stringify(next));
+      if (cloud) cloud.saveDay(day, next[day]);
+      else localStorage.setItem(key, JSON.stringify(next));
       setTemporary(false);
     } catch {
       setTemporary(true);

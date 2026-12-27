@@ -124,3 +124,29 @@ Dates use the device calendar, Monday to Sunday. This version keeps one
 session per local date in the current browser. Reset session asks before
 clearing today's entry. Profiles and training history are separate. Removing
 a profile does not erase history. Clear site data to erase all local records.
+
+## Optional Supabase accounts
+
+For a fresh project only, run supabase/migrations/20261227000100_saathset.sql once.
+Skip this if SaathSet-12.sql already passed. Keep row-level security enabled.
+Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+(sb_publishable_...) to .env.local and the deployment environment before building.
+Keep SARVAM_API_KEY server-only. Never use admin keys in browser variables.
+Set the Supabase Auth site URL to your deployment and allow http://localhost:3000/
+for local confirmation redirects. Configure custom SMTP before inviting outside users
+if confirmation is enabled. For testing, create two confirmed test users in Auth.
+
+Run npm run check and npm run test:e2e. Browser account tests mock Auth and
+REST and skip when cloud controls are absent. They do not verify a live project.
+
+1. Choose Delhi as a guest. Sign in as A. Expect a clean account on first use.
+2. Save a profile and choose a backdrop. Log one set, switch to floor and log another.
+3. Wait for Cloud · Saved. Sign in as A on a second device. Check the name,
+   backdrop, mixed log and next set. Reload to fetch changes. Use one writer at
+   a time because the last save for a given day wins.
+4. Sign out. Check guest data is unchanged. Sign in as B and verify A's information
+   is absent. Sign back in as A, reset today's workout, then reload to verify removal.
+5. Try offline logging on A. Retry after reconnecting before reloading or leaving.
+   Pending edits are only held in memory. Guest data stays in the original browser.
+   Only saved profiles persist backdrop choices across devices. We load the latest
+   30 session dates. Neither voice recordings nor check-in text are saved to these tables.
