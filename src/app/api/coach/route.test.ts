@@ -73,3 +73,44 @@ it("keeps Buddy and Calm recordings separate for the same language and set", asy
     { text: cues.calm.start["hi-IN"], speaker: "kavya", pace: 0.93 },
   ]);
 });
+
+it.each(["bn-IN", "gu-IN", "ml-IN", "mr-IN", "od-IN", "pa-IN", "ta-IN", "te-IN"])(
+  "translates a fixed cue before speech and caches both for %s",
+  async (lang) => {
+    const api = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ translated_text: "Example translation" }))
+      .mockResolvedValueOnce(Response.json({ audios: [audio] }));
+    vi.stubGlobal("fetch", api);
+    vi.stubEnv("SARVAM_API_KEY", "test-key");
+    for (let i = 0; i < 2; i++)
+      expect(await (await POST(request("first", lang))).json()).toEqual({
+        audio,
+        caption: "Example translation",
+      });
+    expect(api).toHaveBeenCalledTimes(2);
+    expect(api.mock.calls[0]?.[0]).toBe("https://api.sarvam.ai/translate");
+    expect(JSON.parse(api.mock.calls[0]?.[1].body)).toMatchObject({
+      input: cues.buddy.first["en-IN"],
+      target_language_code: lang,
+      model: "mayura:v1",
+      mode: "modern-colloquial",
+    });
+    expect(JSON.parse(api.mock.calls[1]?.[1].body)).toMatchObject({
+      text: "Example translation",
+      language_code: lang,
+    });
+  },
+);
+it("never synthesises empty translations and allows a retry", async () => {
+  const api = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json({ translated_text: " " }))
+    .mockResolvedValueOnce(Response.json({ translated_text: "வணக்கம்" }))
+    .mockResolvedValueOnce(Response.json({ audios: [audio] }));
+  vi.stubGlobal("fetch", api);
+  vi.stubEnv("SARVAM_API_KEY", "test-key");
+  expect((await POST(request("swap", "ta-IN"))).status).toBe(502);
+  expect(api).toHaveBeenCalledTimes(1);
+  expect((await POST(request("swap", "ta-IN"))).ok).toBe(true);
+});

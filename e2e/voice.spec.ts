@@ -115,3 +115,27 @@ test("a voice outage leaves logging and undo available", async ({ page }) => {
   await button(page, "Log set 1").click();
   await expect(button(page, "Undo last set")).toBeEnabled();
 });
+
+test("translated cues start on demand and cannot follow a switch back to English", async ({
+  page,
+}) => {
+  const calls: string[] = [];
+  await page.route("**/api/coach?*", (r) => {
+    const lang = new URL(r.request().url()).searchParams.get("lang");
+    calls.push(String(lang));
+    return r.fulfill({
+      json: { audio: silentClip(), caption: lang === "ta-IN" ? "வணக்கம்" : "" },
+    });
+  });
+  await page.goto("/#train");
+  const picker = page.getByLabel("Coach language");
+  await expect(picker.locator("option")).toHaveCount(11);
+  await picker.selectOption("ta-IN");
+  await expect(page.getByText(/Start coach for translated/)).toBeVisible();
+  expect(calls).toHaveLength(0);
+  await button(page, "Start coach").click();
+  await expect(page.getByText("வணக்கம்")).toBeVisible();
+  await picker.selectOption("en-IN");
+  await expect(page.getByText("வணக்கம்")).toHaveCount(0);
+  await expect(page.getByText("Log set 1")).toBeVisible();
+});

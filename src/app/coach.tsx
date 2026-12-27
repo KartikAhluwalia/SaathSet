@@ -2,7 +2,16 @@
 
 import { ChevronDown, LoaderCircle, RotateCcw, Square, Volume2, VolumeX } from "lucide-react";
 import { useState } from "react";
-import { cues, type Language, languages, type Tone, tones, workoutCue } from "../workout/cues";
+import {
+  type CoachLanguage,
+  coachLanguages,
+  cues,
+  type Language,
+  scripted,
+  type Tone,
+  tones,
+  workoutCue,
+} from "../workout/cues";
 import { setCount } from "../workout/session";
 import Commands, { type CommandProps } from "./commands";
 import Profile from "./profile";
@@ -11,7 +20,8 @@ import { useVoice } from "./use-voice";
 export default function Coach({ session, dispatch, checkIn }: CommandProps) {
   const cue = workoutCue(session);
   const count = session.completed.length;
-  const [language, setLanguage] = useState<Language>("en-IN");
+  const [defaultLanguage, setDefaultLanguage] = useState<Language>("en-IN");
+  const [language, setLanguage] = useState<CoachLanguage>("en-IN");
   const [tone, setTone] = useState<Tone>("buddy");
   const voice = useVoice(`/api/coach?cue=${cue}&lang=${language}&tone=${tone}`, count);
   const action = { idle: "Replay cue", loading: "Cancel cue", playing: "Stop cue" }[
@@ -21,9 +31,30 @@ export default function Coach({ session, dispatch, checkIn }: CommandProps) {
 
   return (
     <div className="coach">
-      <p className="encouragement" lang={language} role="status">
-        {cues[tone][cue][language]}
+      <p
+        className="encouragement"
+        lang={
+          scripted(language) || voice.caption
+            ? language === "od-IN"
+              ? "or-IN"
+              : language
+            : "en-IN"
+        }
+        role="status"
+      >
+        {scripted(language)
+          ? cues[tone][cue][language]
+          : voice.caption || cues[tone][cue]["en-IN"]}
       </p>
+      {!scripted(language) && (
+        <small>
+          {voice.caption
+            ? "Translated by Mayura · This workout only"
+            : voice.enabled
+              ? "English shown until the translated cue is ready."
+              : "Start coach for translated captions and audio."}
+        </small>
+      )}
       <div className="voice">
         <button
           type="button"
@@ -67,9 +98,9 @@ export default function Coach({ session, dispatch, checkIn }: CommandProps) {
           <select
             aria-label="Coach language"
             value={language}
-            onChange={(event) => setLanguage(event.target.value as Language)}
+            onChange={(event) => setLanguage(event.target.value as CoachLanguage)}
           >
-            {Object.entries(languages).map(([code, label]) => (
+            {Object.entries(coachLanguages).map(([code, label]) => (
               <option key={code} value={code}>
                 {label}
               </option>
@@ -88,9 +119,10 @@ export default function Coach({ session, dispatch, checkIn }: CommandProps) {
       />
       <Profile
         quiet={voice.stop}
-        language={language}
+        language={scripted(language) ? language : defaultLanguage}
         tone={tone}
         apply={(p) => {
+          setDefaultLanguage(p.language);
           setLanguage(p.language);
           setTone(p.tone);
         }}

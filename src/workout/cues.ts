@@ -230,3 +230,20 @@ export function workoutCue({ active, completed, target = setCount }: Session): C
   if (completed[1] !== active) return floor ? "finishFloor" : "finishBench";
   return floor ? "lastFloor" : "lastBench";
 }
+
+// Extra choices are session-only. Stored profile defaults remain compatible with existing rows.
+export const coachLanguages = {
+  ...languages,
+  "bn-IN": "Bengali",
+  "gu-IN": "Gujarati",
+  "ml-IN": "Malayalam",
+  "mr-IN": "Marathi",
+  "od-IN": "Odia",
+  "pa-IN": "Punjabi",
+  "ta-IN": "Tamil",
+  "te-IN": "Telugu",
+} as const;
+export type CoachLanguage = keyof typeof coachLanguages;
+export function scripted(code: CoachLanguage): code is Language {
+  return Object.hasOwn(languages, code);
+}

@@ -1,15 +1,16 @@
 import {
+  type CoachLanguage,
   type Cue,
+  coachLanguages,
   cues,
-  type Language,
-  languages,
+  scripted,
   type Tone,
   tones,
 } from "../../../workout/cues";
 
 // Only predefined combinations can reach Bulbul. Reuse the result
 // and any in-flight request for the lifetime of this server process.
-const clips = new Map<string, Promise<string>>();
+const clips = new Map<string, Promise<{ audio: string; caption?: string }>>();
 const endpoint = "https://api.sarvam.ai/text-to-speech";
 
 const voices = {
@@ -19,7 +20,7 @@ const voices = {
 
 async function synthesise(
   text: string,
-  language: Language,
+  language: CoachLanguage,
   style: Tone,
   key: string,
 ): Promise<string> {
@@ -45,6 +46,35 @@ async function synthesise(
   return audio;
 }
 
+async function renderClip(cue: Cue, language: CoachLanguage, style: Tone, key: string) {
+  const line = cues[style][cue];
+  if (scripted(language))
+    return { audio: await synthesise(line[language], language, style, key) };
+  const response = await fetch("https://api.sarvam.ai/translate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "api-subscription-key": key },
+    body: JSON.stringify({
+      input: line["en-IN"],
+      source_language_code: "en-IN",
+      target_language_code: language,
+      model: "mayura:v1",
+      mode: "modern-colloquial",
+    }),
+    cache: "no-store",
+    signal: AbortSignal.timeout(9000),
+  });
+  if (!response.ok) throw Error("Translation unavailable");
+  const caption = (await response.json())?.translated_text;
+  if (
+    typeof caption !== "string" ||
+    !caption.trim() ||
+    caption.length > 600 ||
+    caption.trim() === line["en-IN"]
+  )
+    throw Error("Missing translation");
+  return { caption, audio: await synthesise(caption, language, style, key) };
+}
+
 export async function POST(request: Request) {
   const params = new URL(request.url).searchParams;
   const cue = params.get("cue");
@@ -55,7 +85,7 @@ export async function POST(request: Request) {
     !lang ||
     !Object.hasOwn(tones, tone) ||
     !Object.hasOwn(cues.buddy, cue) ||
-    !Object.hasOwn(languages, lang)
+    !Object.hasOwn(coachLanguages, lang)
   ) {
     return new Response(null, { status: 400 });
   }
@@ -64,18 +94,16 @@ export async function POST(request: Request) {
   const id = `${tone}/${cue}/${lang}`;
   let clip = clips.get(id);
   if (!clip) {
-    const language = lang as Language;
+    const language = lang as CoachLanguage;
     const style = tone as Tone;
-    clip = synthesise(cues[style][cue as Cue][language], language, style, key).catch(
-      (error) => {
-        clips.delete(id);
-        throw error;
-      },
-    );
+    clip = renderClip(cue as Cue, language, style, key).catch((error) => {
+      clips.delete(id);
+      throw error;
+    });
     clips.set(id, clip);
   }
   try {
-    return Response.json({ audio: await clip });
+    return Response.json(await clip);
   } catch {
     return new Response(null, { status: 502 });
   }

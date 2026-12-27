@@ -6,19 +6,23 @@ async function loadClip(context: AudioContext, url: string, signal: AbortSignal)
   const response = await fetch(url, { method: "POST", signal });
   if (response.status === 503) throw new Error("missing key");
   if (!response.ok) throw new Error("request failed");
-  const { audio } = await response.json();
+  const { audio, caption } = await response.json();
   const bytes = Uint8Array.from(atob(audio), (c) => c.charCodeAt(0));
-  return context.decodeAudioData(bytes.buffer);
+  return {
+    buffer: await context.decodeAudioData(bytes.buffer),
+    caption: typeof caption === "string" ? caption : "",
+  };
 }
 
 export function useVoice(url: string, count: number) {
   const [context, setContext] = useState<AudioContext | null>(null);
+  const [translation, setTranslation] = useState({ url: "", caption: "" });
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState("");
   const [repeat, setRepeat] = useState(0);
   const previous = useRef({ count, repeat });
   const current = useRef<AbortController | null>(null);
-  const lastClip = useRef<{ url: string; buffer: AudioBuffer } | null>(null);
+  const lastClip = useRef<{ url: string; buffer: AudioBuffer; caption: string } | null>(null);
 
   // Unlock audio directly in the tap handler, before waiting for Bulbul.
   function play() {
@@ -61,9 +65,11 @@ export function useVoice(url: string, count: number) {
         try {
           if (context.state !== "running") throw new Error("audio paused");
           const clip = lastClip.current;
-          const buffer = clip?.url === url ? clip.buffer : await loadClip(context, url, signal);
+          const { buffer, caption } =
+            clip?.url === url ? clip : await loadClip(context, url, signal);
           if (signal.aborted) return;
-          lastClip.current = { url, buffer };
+          lastClip.current = { url, buffer, caption };
+          setTranslation({ url, caption });
           source = context.createBufferSource();
           source.buffer = buffer;
           source.connect(context.destination);
@@ -110,5 +116,13 @@ export function useVoice(url: string, count: number) {
       play();
     }
   }
-  return { enabled: context !== null, phase, error, toggle, play, stop };
+  return {
+    caption: translation.url === url ? translation.caption : "",
+    enabled: context !== null,
+    phase,
+    error,
+    toggle,
+    play,
+    stop,
+  };
 }

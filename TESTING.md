@@ -166,3 +166,16 @@ only needs the second migration.
    and return to Today. Verify the day counts once. Undo and verify it reverses.
 5. Repeat with a test account. After Cloud · Saved, sign in on a second device
    and check Resume routine. A different test account should have its own log.
+
+## Quick workout coach languages
+
+Use Train → Coach language → Start coach. English, Hindi and Kannada are authored
+cues. Bengali, Gujarati, Malayalam, Marathi, Odia, Punjabi, Tamil and Telugu
+use Mayura (modern-colloquial) followed by Bulbul. Extra choices last for this
+workout view. Neither the routine builder UI nor saved profile options change.
+
+Verify each language on a real deployment with audio on. Check that the first
+caption and spoken cue match the selected language, log a set, then switch to
+the floor. Check that the new cue matches the current exercise. Try replay and
+mute. A failure must leave the manual log usable. Automated tests mock both
+services and cannot establish fluency or actual API availability.
