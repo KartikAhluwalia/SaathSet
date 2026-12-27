@@ -29,3 +29,12 @@
 .extras .log {
   color: white;
 }
+.sheet-row {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+}
+.sheet-row select,
+.sheet-row input {
+  padding: 10px;
+  min-width: 0;
+}

@@ -1,6 +1,7 @@
 import { ArrowUpRight, Check, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import type { Profile as Data } from "../workout/profile";
+import { setOffset } from "../workout/routine";
 import { exercises, setCount } from "../workout/session";
 import { dateKey, finished, type Log, today, weekOf } from "../workout/week";
 import Profile from "./profile";
@@ -121,11 +122,11 @@ export default function Dashboard({
         </a>
         <a className="routine-link" href="#routine">
           {routine
-            ? (routine.entries.length === routine.names.length * routine.sets
+            ? (routine.entries.length === setOffset(routine)
                 ? "Review routine"
                 : "Resume routine") +
               " · " +
-              routine.options.focus
+              (routine.targets ? "Trainer’s sheet" : routine.options.focus)
             : "Build a routine"}{" "}
           <ArrowUpRight size={18} />
         </a>

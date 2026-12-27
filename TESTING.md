@@ -188,10 +188,15 @@ other account and prepare Hindi audio (Mayura and Bulbul). Verify replacement, r
 and disconnect. Saaras translates recorded input to English. Only the latest text per
 direction is kept in the database. AI tools send text to Sarvam on request.
 
-Signed-in routine builder: upload a cropped, non-sensitive JPEG or PNG under 3 MB.
-Document AI reads focus, equipment, duration and place. Verify nothing changes until
-you replace the request, review it, then choose Use my request (105B). For failed scans,
-enter preferences manually. This does not copy exact exercises or sets.
+Sign in and open Build a routine → Import a trainer’s sheet. Choose a non-sensitive
+PDF, JPEG or PNG up to 3 MB. Check no upload happens until Read sheet. The entire
+file goes to Document AI. Compare the first session with the original. Only six
+distinct exercises are supported. Check names, 1–4 sets and a single rep target.
+Use Bodyweight squat (1 × 8) and Glute bridge (2 × 10). Start the reviewed session,
+log 7 actual reps, then verify Glute bridge has two sets left. Reload, finish both,
+check Today, then undo. Check unsupported movements need manual selection.
+If only preferences are available, replace the request and review before using 105B.
+For failed scans, enter preferences manually.
 Per signed-in account per clock hour: five scan attempts and forty note AI actions.
 Live API access, costs and voice quality require manual verification.
 

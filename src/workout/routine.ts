@@ -62,6 +62,7 @@ export type Routine = {
   options: Options;
   names: string[];
   sets: number;
+  targets?: { sets: number; reps: number }[];
   entries: Entry[];
   until: number;
 };
@@ -128,13 +129,23 @@ export function build(o: Options, goal?: Profile["goal"]): Routine {
   }
   return { options: o, names, sets, entries: [], until: 0 };
 }
+export function setsAt(r: Routine, i: number) {
+  return r.targets?.[i]?.sets ?? r.sets;
+}
+export function setOffset(r: Routine, index = r.names.length) {
+  return r.names.slice(0, index).reduce((sum, _, i) => sum + setsAt(r, i), 0);
+}
+export function currentMove(r: Routine) {
+  const i = r.names.findIndex((_, i) => r.entries.length < setOffset(r, i + 1));
+  return i === -1 ? r.names.length : i;
+}
 export function alternatives(r: Routine) {
-  const index = Math.floor(r.entries.length / r.sets);
+  const index = currentMove(r);
   const group = library.find((m) => m.name === r.names[index])?.group;
   return choices(r.options).filter((m) => m.group === group && !r.names.includes(m.name));
 }
 export function record(r: Routine, reps: number, kg: number, now: number) {
-  const name = r.names[Math.floor(r.entries.length / r.sets)];
+  const name = r.names[currentMove(r)];
   if (
     !name ||
     !Number.isInteger(reps) ||
@@ -146,7 +157,7 @@ export function record(r: Routine, reps: number, kg: number, now: number) {
   )
     return r;
   const entries = [...r.entries, { name, reps, kg }];
-  return { ...r, entries, until: entries.length === r.names.length * r.sets ? 0 : now + 60000 };
+  return { ...r, entries, until: entries.length === setOffset(r) ? 0 : now + 60000 };
 }
 export function validRoutine(value: unknown): value is Routine {
   const r = value as Routine;
@@ -172,9 +183,22 @@ export function validRoutine(value: unknown): value is Routine {
     Array.isArray(r.names) &&
     r.names.length >= 1 &&
     r.names.length <= 6 &&
+    (r.targets === undefined ||
+      (Array.isArray(r.targets) &&
+        r.targets.length === r.names.length &&
+        r.targets.every(
+          (t) =>
+            t &&
+            Number.isInteger(t.sets) &&
+            t.sets >= 1 &&
+            t.sets <= 4 &&
+            Number.isInteger(t.reps) &&
+            t.reps >= 1 &&
+            t.reps <= 999,
+        ))) &&
     r.names.every((n) => pool.some((m) => m.name === n)) &&
     Array.isArray(r.entries) &&
-    r.entries.length <= r.names.length * r.sets &&
+    r.entries.length <= setOffset(r) &&
     r.entries.every(
       (e) =>
         e &&

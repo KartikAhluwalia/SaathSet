@@ -1,4 +1,4 @@
-import { validRoutine } from "./routine";
+import { setOffset, validRoutine } from "./routine";
 import { initialSession, type Session, setCount } from "./session";
 
 export type Log = Record<string, Session>;
@@ -20,7 +20,7 @@ export function finished(s?: Session) {
   return (
     !!s &&
     (s.completed.length === (s.target ?? setCount) ||
-      !!(s.routine && s.routine.entries.length === s.routine.names.length * s.routine.sets))
+      !!(s.routine && s.routine.entries.length === setOffset(s.routine)))
   );
 }
 function press(v: unknown) {

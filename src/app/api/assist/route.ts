@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { coachLanguages } from "../../../workout/cues";
+import { readRows } from "../../../workout/sheet";
 import { kitchenCard, kitchenPrompts } from "./kitchen";
 
 export const maxDuration = 60;
@@ -15,7 +16,8 @@ export async function POST(req: Request) {
   if (!auth?.startsWith("Bearer ")) return fail(401);
   if (!key || !url || !pub) return fail(503);
   const mime = req.headers.get("content-type")?.split(";")[0];
-  const sheet = mime === "image/jpeg" || mime === "image/png";
+  const pdf = mime === "application/pdf";
+  const sheet = pdf || mime === "image/jpeg" || mime === "image/png";
   const size = Number(req.headers.get("content-length"));
   if (!size || size > (sheet ? 3000000 : 4096)) return fail(413);
   const db = createClient(url, pub, {
@@ -46,21 +48,44 @@ export async function POST(req: Request) {
     if (allowed !== true) return fail(429);
     if (sheet) {
       const file = await req.blob();
-      const bytes = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+      const bytes = new Uint8Array(await file.slice(0, 5).arrayBuffer());
       if (
         file.size !== size ||
-        !(mime === "image/jpeg"
-          ? bytes[0] === 255 && bytes[1] === 216
-          : bytes[0] === 137 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71)
+        !(pdf
+          ? new TextDecoder().decode(bytes) === "%PDF-"
+          : mime === "image/jpeg"
+            ? bytes[0] === 255 && bytes[1] === 216
+            : bytes[0] === 137 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71)
       )
         return fail(400);
       const form = new FormData();
-      form.set("file", file, mime === "image/jpeg" ? "plan.jpg" : "plan.png");
+      form.set(
+        "file",
+        file,
+        pdf ? "plan.pdf" : mime === "image/jpeg" ? "plan.jpg" : "plan.png",
+      );
       form.set(
         "schema",
         JSON.stringify({
           type: "object",
           properties: {
+            exercises: {
+              type: "array",
+              description:
+                "Exercises from the first training session only, in order. Omit notes, names of people and instructions. Do not infer missing numbers.",
+              items: {
+                type: "object",
+                properties: {
+                  name: { type: "string", description: "Exercise name only in English" },
+                  sets: { type: "string", description: "Number of sets, digits only if given" },
+                  reps: {
+                    type: "string",
+                    description:
+                      "Repetitions per set as written. Preserve ranges, omit if timed.",
+                  },
+                },
+              },
+            },
             focus: { type: "string", description: "Workout focus or body region only" },
             equipment: { type: "string", description: "Equipment needed for this workout" },
             duration: { type: "string", description: "Total session duration including units" },
@@ -83,6 +108,13 @@ export async function POST(req: Request) {
                 : [],
             )
             .join(", ");
+          const rows = readRows(r?.exercises);
+          if (rows.length)
+            return result({
+              text,
+              rows,
+              partial: status === "partially_completed" || r.exercises.length > 6,
+            });
           return text ? result({ text }) : fail(422);
         }
         if (!["pending", "running", "queued", "processing"].includes(status)) return fail(422);

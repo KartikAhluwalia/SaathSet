@@ -3,6 +3,7 @@ import { type Profile, readProfile } from "../workout/profile";
 import {
   alternatives,
   build,
+  currentMove,
   defaults,
   fields,
   focuses,
@@ -13,6 +14,8 @@ import {
   places,
   type Routine,
   record,
+  setOffset,
+  setsAt,
   split,
 } from "../workout/routine";
 import { dateKey, finished, type Log, today, weekOf } from "../workout/week";
@@ -114,7 +117,12 @@ function Builder({
       </div>
       <div className="workout">
         <div>
-          <Sheet apply={write} disabled={waiting || mic.phase !== "idle"} />
+          <Sheet
+            options={o}
+            begin={save}
+            apply={write}
+            disabled={waiting || mic.phase !== "idle"}
+          />
           <label>
             What works today?
             <textarea
@@ -231,9 +239,9 @@ function Active({ r, save }: { r: Routine; save: (r: Routine | null) => void }) 
   const [confirm, ask] = useState(false);
   const [swap, choose] = useState(false);
   const n = r.entries.length;
-  const index = Math.floor(n / r.sets);
+  const index = currentMove(r);
   const name = r.names[index];
-  const total = r.names.length * r.sets;
+  const total = setOffset(r);
   const weighted = library.find((m) => m.name === name)?.equipment !== "Bodyweight";
   function apply(next: Routine) {
     setReps("");
@@ -245,7 +253,7 @@ function Active({ r, save }: { r: Routine; save: (r: Routine | null) => void }) 
   return (
     <>
       <div className="kicker">
-        {r.options.focus} · {n} / {total} sets
+        {r.targets ? "Trainer’s sheet" : r.options.focus} · {n} / {total} sets
       </div>
       <h1>{name ?? "Routine complete"}</h1>
       <progress aria-label="Routine progress" value={n} max={total} />
@@ -255,8 +263,10 @@ function Active({ r, save }: { r: Routine; save: (r: Routine | null) => void }) 
             <>
               <Rest until={r.until} skip={() => save({ ...r, until: 0 })} />
               <p>
-                Exercise {index + 1} of {r.names.length} · Set {(n % r.sets) + 1} of {r.sets}
+                Exercise {index + 1} of {r.names.length} · Set {n - setOffset(r, index) + 1} of{" "}
+                {setsAt(r, index)}
               </p>
+              {r.targets?.[index] && <p>Sheet target · {r.targets[index]?.reps} reps</p>}
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -340,7 +350,7 @@ function Active({ r, save }: { r: Routine; save: (r: Routine | null) => void }) 
             <div key={move} className="move">
               <strong>{move}</strong>
               <span>
-                {Math.min(r.sets, Math.max(0, n - i * r.sets))}/{r.sets}
+                {Math.min(setsAt(r, i), Math.max(0, n - setOffset(r, i)))}/{setsAt(r, i)}
               </span>
             </div>
           ))}

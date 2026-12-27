@@ -123,3 +123,32 @@ it("labels approximate meal values", async () => {
   });
   expect((await (await POST(request("meal"))).json()).card).toContain("Rough estimate");
 });
+function pdf(content: string) {
+  return new Request("http://local", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer mock",
+      "Content-Type": "application/pdf",
+      "content-length": String(content.length),
+    },
+    body: content,
+  });
+}
+it("checks PDF signature before contacting Document AI", async () => {
+  const fetch = mock(true);
+  expect((await POST(pdf("hello"))).status).toBe(400);
+  expect(fetch).toHaveBeenCalledTimes(1);
+});
+it("extracts only workout fields and flags incomplete PDFs", async () => {
+  mock(
+    true,
+    { job_id: "id-2" },
+    { status: "partially_completed" },
+    { result: { exercises: [{ name: "Push-ups", sets: 2, reps: "8", notes: "private" }] } },
+  );
+  expect(await (await POST(pdf("%PDF-1.4"))).json()).toEqual({
+    text: "",
+    partial: true,
+    rows: [{ name: "Push-up", source: "Push-ups", sets: "2", reps: "8" }],
+  });
+});
