@@ -831,3 +831,22 @@ html {
 .routine h2 {
   margin-top: 18px;
 }
+
+.profile-guide {
+  margin: 12px 0;
+  padding: 12px;
+  border-left: 3px solid currentColor;
+  background: #fff9;
+}
+.profile-guide :where(div) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+.profile-guide :where(button) {
+  min-height: 44px;
+  min-width: 44px;
+  border: 1px solid currentColor;
+  padding: 6px 10px;
+}

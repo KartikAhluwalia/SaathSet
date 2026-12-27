@@ -82,6 +82,14 @@ function Editor({
   const [bio, setBio] = useState("");
   const [draft, setDraft] = useState<Partial<Data>>(saved ?? { language, tone });
   const [notice, setNotice] = useState("");
+  const [guide, setGuide] = useState(false);
+  const question = !draft.goal
+    ? "What would you like to work on?"
+    : !draft.days
+      ? "How many days a week would suit you?"
+      : !draft.minutes
+        ? "How many minutes can you spare each time?"
+        : "";
   const [busy, setBusy] = useState(false);
   const [remove, setRemove] = useState(false);
   const pending = useRef<AbortController | null>(null);
@@ -98,6 +106,7 @@ function Editor({
   async function preview() {
     const controller = new AbortController();
     pending.current = controller;
+    setGuide(false);
     setBusy(true);
     setNotice("");
     try {
@@ -107,13 +116,29 @@ function Editor({
         body: JSON.stringify({ text: bio }),
         signal: controller.signal,
       });
+      if (res.status === 422) {
+        setNotice("I couldn’t pick out training preferences from that.");
+        setGuide(true);
+        return;
+      }
       if (!res.ok) throw Error();
       const fields = readFields(await res.json());
       if (!fields) throw Error();
-      setDraft((prev) => ({ ...prev, ...fields }));
+      setDraft((prev) => ({
+        ...prev,
+        ...fields,
+        ...(!saved && {
+          name: prev.name || fields.name,
+          goal: prev.goal || fields.goal,
+          days: prev.days || fields.days,
+          minutes: prev.minutes || fields.minutes,
+        }),
+      }));
+      setGuide(true);
       setNotice("Check the details below before saving.");
     } catch {
-      setNotice("Couldn’t fill this in. You can enter your details below.");
+      setGuide(true);
+      setNotice("Autofill is unavailable. You can still finish here.");
     } finally {
       setBusy(false);
     }
@@ -183,6 +208,32 @@ function Editor({
         </button>
       </div>
       <div role="status">{mic.message || notice}</div>
+      {guide && question && !locked && (
+        <div className="profile-guide">
+          <strong aria-live="polite">{question}</strong>
+          <div>
+            {!draft.goal
+              ? goals.map((goal) => (
+                  <button key={goal} type="button" onClick={() => setDraft({ ...draft, goal })}>
+                    {goal}
+                  </button>
+                ))
+              : (!draft.days ? [1, 2, 3, 4, 5, 6, 7] : [10, 15, 20, 30, 45, 60]).map((n) => (
+                  <button
+                    type="button"
+                    key={n}
+                    onClick={() =>
+                      setDraft({ ...draft, [!draft.days ? "days" : "minutes"]: n })
+                    }
+                  >
+                    {n}
+                    {draft.days ? " min" : ""}
+                  </button>
+                ))}
+          </div>
+          <small>You can also edit the fields below.</small>
+        </div>
+      )}
       <form
         onSubmit={(e) => {
           e.preventDefault();

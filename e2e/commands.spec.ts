@@ -142,3 +142,25 @@ test("manual setup and cancel work without Sarvam", async ({ page }) => {
   await expect(page.getByLabel("Coach language")).toHaveValue("ta-IN");
   expect(calls).toBe(0);
 });
+
+for (const status of [200, 422, 503]) {
+  test(`guided profile keeps existing details after autofill ${status}`, async ({ page }) => {
+    let calls = 0;
+    await page.route("**/api/profile", (r) => {
+      calls++;
+      return r.fulfill({ status, json: status === 200 ? { name: "Asha", minutes: 45 } : {} });
+    });
+    await page.goto("/#train");
+    await page.getByText(/Set up my profile/).click();
+    await page.getByLabel("Minutes per session").fill("20");
+    await page.getByLabel("Introduction").fill("I don't work out much");
+    const tap = (name: string) => page.getByRole("button", { name, exact: true }).click();
+    await tap("Autofill");
+    await tap("Stay active");
+    await tap("3");
+    await expect(page.getByLabel("Minutes per session")).toHaveValue("20");
+    await tap("Save profile");
+    await expect(page.getByText(/Stay active · 3×/)).toBeVisible();
+    expect(calls).toBe(1);
+  });
+}
