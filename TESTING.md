@@ -171,8 +171,7 @@ only needs the second migration.
 
 Use Train → Coach language → Start coach. English, Hindi and Kannada are authored
 cues. Bengali, Gujarati, Malayalam, Marathi, Odia, Punjabi, Tamil and Telugu
-use Mayura (modern-colloquial) followed by Bulbul. Extra choices last for this
-workout view. Neither the routine builder UI nor saved profile options change.
+use Mayura (modern-colloquial) followed by Bulbul. Apply the profile languages migration before deployment. Save language in Edit profile to persist it.
 
 Verify each language on a real deployment with audio on. Check that the first
 caption and spoken cue match the selected language, log a set, then switch to

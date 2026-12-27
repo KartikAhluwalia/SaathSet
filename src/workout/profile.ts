@@ -1,11 +1,11 @@
-import { type Language, languages, type Tone, tones } from "./cues";
+import { type CoachLanguage, coachLanguages, type Tone, tones } from "./cues";
 export const goals = [
   "Build strength",
   "Build muscle",
   "Stay active",
   "Build endurance",
 ] as const;
-export type Preferences = { language: Language; tone: Tone };
+export type Preferences = { language: CoachLanguage; tone: Tone };
 export type Profile = Preferences & {
   goal: (typeof goals)[number];
   days: number;
@@ -25,8 +25,8 @@ export function readFields(raw: unknown) {
   if (within(r.minutes, 240)) p.minutes = r.minutes as number;
   const goal = goals.find((g) => g === r.goal);
   if (goal) p.goal = goal;
-  if (typeof r.language === "string" && Object.hasOwn(languages, r.language))
-    p.language = r.language as Language;
+  if (typeof r.language === "string" && Object.hasOwn(coachLanguages, r.language))
+    p.language = r.language as CoachLanguage;
   if (typeof r.tone === "string" && Object.hasOwn(tones, r.tone)) p.tone = r.tone as Tone;
   return Object.keys(p).length ? p : null;
 }

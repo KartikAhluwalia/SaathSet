@@ -133,7 +133,12 @@ test("manual setup and cancel work without Sarvam", async ({ page }) => {
   await page.getByRole("combobox", { name: "Goal" }).selectOption({ label: "Stay active" });
   await page.getByLabel("Days per week").fill("2");
   await page.getByLabel("Minutes per session").fill("15");
+  const picker = page.getByRole("combobox", { name: "Language", exact: true });
+  await expect(picker.locator("option")).toHaveCount(11);
+  await picker.selectOption("ta-IN");
   await page.getByText("Save profile").click();
   await expect(page.getByText(/Stay active · 2×/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Coach language")).toHaveValue("ta-IN");
   expect(calls).toBe(0);
 });

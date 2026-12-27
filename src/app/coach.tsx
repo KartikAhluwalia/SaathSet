@@ -6,7 +6,6 @@ import {
   type CoachLanguage,
   coachLanguages,
   cues,
-  type Language,
   scripted,
   type Tone,
   tones,
@@ -20,7 +19,6 @@ import { useVoice } from "./use-voice";
 export default function Coach({ session, dispatch, checkIn }: CommandProps) {
   const cue = workoutCue(session);
   const count = session.completed.length;
-  const [defaultLanguage, setDefaultLanguage] = useState<Language>("en-IN");
   const [language, setLanguage] = useState<CoachLanguage>("en-IN");
   const [tone, setTone] = useState<Tone>("buddy");
   const voice = useVoice(`/api/coach?cue=${cue}&lang=${language}&tone=${tone}`, count);
@@ -119,10 +117,9 @@ export default function Coach({ session, dispatch, checkIn }: CommandProps) {
       />
       <Profile
         quiet={voice.stop}
-        language={scripted(language) ? language : defaultLanguage}
+        language={language}
         tone={tone}
         apply={(p) => {
-          setDefaultLanguage(p.language);
           setLanguage(p.language);
           setTone(p.tone);
         }}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { languages, tones } from "../workout/cues";
+import { coachLanguages, tones } from "../workout/cues";
 import {
   type Profile as Data,
   goals,
@@ -239,11 +239,13 @@ function Editor({
                   value={draft[k]}
                   onChange={(e) => setDraft({ ...draft, [k]: e.target.value })}
                 >
-                  {Object.entries(k === "language" ? languages : tones).map(([v, title]) => (
-                    <option key={v} value={v}>
-                      {title}
-                    </option>
-                  ))}
+                  {Object.entries(k === "language" ? coachLanguages : tones).map(
+                    ([v, title]) => (
+                      <option key={v} value={v}>
+                        {title}
+                      </option>
+                    ),
+                  )}
                 </select>
               </label>
             ))}
