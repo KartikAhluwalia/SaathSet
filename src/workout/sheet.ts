@@ -7,7 +7,8 @@ function clean(value: unknown) {
     : "";
 }
 function key(text: string) {
-  return text.toLowerCase().replace(/[ -]/g, "").replace(/s$/, "");
+  const normalized = text.toLowerCase().replace(/[ -]/g, "").replace(/s$/, "");
+  return normalized.replace(/^(dumbbell)?biceps?curl$/, "bicepcurl");
 }
 export function readRows(input: unknown): Row[] {
   if (!Array.isArray(input)) return [];

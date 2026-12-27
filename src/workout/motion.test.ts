@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { counter, type Move, type Point } from "./motion";
+import { cameraCue, cameraMove, counter, type Move, type Point } from "./motion";
 
 function sample(move: Move, away: boolean, right = false) {
   const p: Point[] = [];
@@ -57,3 +57,23 @@ for (const [delay, expected] of [
     expect(tick(standing, 1, 480 + delay).reps).toBe(expected);
   });
 }
+it("maps only supported movements and keeps unrelated curls manual", () => {
+  expect(
+    [
+      "Bodyweight squat",
+      "Goblet squat",
+      "Hammer curl",
+      "Bicep curl",
+      "Jumping jack",
+      "Seated leg curl",
+      "Glute bridge",
+    ].map(cameraMove),
+  ).toEqual(["squat", "squat", "curl", "curl", "jack", undefined, undefined]);
+});
+it("uses target milestones without inventing targets for ordinary routines", () => {
+  expect(cameraCue(4, undefined, "rep")).toBe("rep");
+  expect(cameraCue(4, 8, "rep")).toBe("halfway");
+  expect(cameraCue(6, 8, "rep")).toBe("twoMore");
+  expect(cameraCue(6, 8, "frame")).toBe("frame");
+  expect(cameraCue(8, 8, "rep")).toBe("targetMet");
+});

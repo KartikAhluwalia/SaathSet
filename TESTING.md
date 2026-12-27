@@ -236,3 +236,17 @@ These are heuristic motion counts using 2D landmarks. Angles and counts depend
 on camera placement. This is a separate practice view with no automatic set logging.
 Browser tests use a synthetic video stream and the real local model. Test physical
 movements on the target device before demonstrating.
+
+## Routine camera · Patch 25
+
+Start the sample trainer sheet. For Bodyweight squat, select Train with camera.
+Confirm the exercise, next movement and 0 / 8 reps appear. Stand sideways with
+one full leg in view. Check optional voice cues in your preferred language.
+Compare actual reps to the count. At the target, the camera should turn off.
+Review, correct the count and save. Only Save set should advance the routine.
+Glute bridge uses manual logging. Verify rest, refresh, undo and Today progress.
+
+Try cancelling mid-set, denying camera access and navigating away. No unconfirmed
+set should be recorded. Check ordinary Legs routines without sheet targets by
+reviewing a partial count. Also try Hammer curl or Bicep curl from the side
+and Jumping jack from the front. The standalone counter remains independent.

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { cameraMove } from "../workout/motion";
 import { type Profile, readProfile } from "../workout/profile";
 import {
   alternatives,
@@ -21,6 +22,7 @@ import {
 import { dateKey, finished, type Log, today, weekOf } from "../workout/week";
 import { useCloud } from "./cloud";
 import { Sheet } from "./extras";
+import { SetCamera } from "./form-coach";
 import { useRecorder } from "./use-recorder";
 
 function Rest({ until, skip }: { until: number; skip: () => void }) {
@@ -233,17 +235,36 @@ function Builder({
     </>
   );
 }
-function Active({ r, save }: { r: Routine; save: (r: Routine | null) => void }) {
+function Active({
+  r,
+  save,
+  language,
+}: {
+  language?: string;
+  r: Routine;
+  save: (r: Routine | null) => void;
+}) {
   const [reps, setReps] = useState("");
   const [kg, setKg] = useState("");
   const [confirm, ask] = useState(false);
+  const [camera, open] = useState(false);
+  const [note, say] = useState("");
+  const close = useCallback((reason?: string) => {
+    open(false);
+    say(reason ?? "Camera cancelled. No set saved.");
+  }, []);
   const [swap, choose] = useState(false);
   const n = r.entries.length;
   const index = currentMove(r);
   const name = r.names[index];
   const total = setOffset(r);
+  const move = name && cameraMove(name);
+  const target = r.targets?.[index]?.reps;
+  const nextName = n + 1 < setOffset(r, index + 1) ? name : r.names[index + 1];
   const weighted = library.find((m) => m.name === name)?.equipment !== "Bodyweight";
   function apply(next: Routine) {
+    say("");
+    open(false);
     setReps("");
     setKg("");
     choose(false);
@@ -257,120 +278,173 @@ function Active({ r, save }: { r: Routine; save: (r: Routine | null) => void }) 
       </div>
       <h1>{name ?? "Routine complete"}</h1>
       <progress aria-label="Routine progress" value={n} max={total} />
-      <div className="workout">
-        <section>
-          {name ? (
-            <>
-              <Rest until={r.until} skip={() => save({ ...r, until: 0 })} />
-              <p>
-                Exercise {index + 1} of {r.names.length} · Set {n - setOffset(r, index) + 1} of{" "}
-                {setsAt(r, index)}
-              </p>
-              {r.targets?.[index] && <p>Sheet target · {r.targets[index]?.reps} reps</p>}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const next = record(r, Number(reps), weighted ? Number(kg) : 0, Date.now());
-                  if (next !== r) apply(next);
-                }}
-              >
-                <div className="routine-grid">
-                  <label>
-                    Reps
-                    <input
-                      required
-                      type="number"
-                      min="1"
-                      max="999"
-                      value={reps}
-                      onChange={(e) => setReps(e.target.value)}
-                    />
-                  </label>
-                  {weighted && (
+      {camera && move ? (
+        <>
+          <p>
+            Set {n - setOffset(r, index) + 1} of {setsAt(r, index)} ·{" "}
+            {nextName
+              ? nextName === name
+                ? "Another set next"
+                : `Next up · ${nextName}`
+              : "Last set"}
+          </p>
+          <SetCamera
+            move={move}
+            language={language}
+            target={target}
+            cancel={close}
+            review={(count) => {
+              open(false);
+              setReps(String(count));
+              say(`Camera counted ${count}. Correct the reps if needed, then save.`);
+            }}
+          />
+        </>
+      ) : (
+        <div className="workout">
+          <section>
+            {name ? (
+              <>
+                <Rest until={r.until} skip={() => save({ ...r, until: 0 })} />
+                <p>
+                  Exercise {index + 1} of {r.names.length} · Set {n - setOffset(r, index) + 1}{" "}
+                  of {setsAt(r, index)}
+                </p>
+                {r.targets?.[index] && <p>Sheet target · {r.targets[index]?.reps} reps</p>}
+                {move ? (
+                  <div className="camera-start">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        choose(false);
+                        ask(false);
+                        say("");
+                        open(true);
+                      }}
+                    >
+                      Train with camera
+                    </button>
+                    <small>
+                      Video stays on device. MediaPipe sends usage metrics to Google. Review the
+                      count before saving.
+                    </small>
+                  </div>
+                ) : (
+                  <small>
+                    Log this exercise manually. Camera counting is unavailable for this
+                    movement.
+                  </small>
+                )}
+                {note && <p role="status">{note}</p>}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const next = record(r, Number(reps), weighted ? Number(kg) : 0, Date.now());
+                    if (next !== r) apply(next);
+                  }}
+                >
+                  <div className="routine-grid">
                     <label>
-                      Total kg (optional)
+                      Reps
                       <input
+                        required
                         type="number"
-                        min="0"
-                        max="1000"
-                        step="any"
-                        value={kg}
-                        onChange={(e) => setKg(e.target.value)}
+                        min="1"
+                        max="999"
+                        value={reps}
+                        onChange={(e) => setReps(e.target.value)}
                       />
                     </label>
-                  )}
-                </div>
-                <button className="log" type="submit">
-                  Save set {n + 1}
-                </button>
-              </form>
-              <button type="button" onClick={() => choose(!swap)}>
-                {swap ? "Keep exercise" : "Switch exercise"}
-              </button>
-              {swap &&
-                alternatives(r).map((m) => (
-                  <button
-                    type="button"
-                    className="move"
-                    key={m.name}
-                    onClick={() =>
-                      apply({ ...r, names: r.names.map((v, i) => (i === index ? m.name : v)) })
-                    }
-                  >
-                    {m.name} ↗
+                    {weighted && (
+                      <label>
+                        Total kg (optional)
+                        <input
+                          type="number"
+                          min="0"
+                          max="1000"
+                          step="any"
+                          value={kg}
+                          onChange={(e) => setKg(e.target.value)}
+                        />
+                      </label>
+                    )}
+                  </div>
+                  <button className="log" type="submit">
+                    Save set {n + 1}
                   </button>
-                ))}
-            </>
-          ) : (
-            <p>
-              {r.entries.reduce((a, b) => a + b.reps, 0)} reps · Today counts towards your week.
-            </p>
-          )}
-          <div className="legend">
-            <button
-              type="button"
-              disabled={!n}
-              onClick={() => apply({ ...r, entries: r.entries.slice(0, -1), until: 0 })}
-            >
-              Undo last set
-            </button>
-            <button type="button" onClick={() => (confirm ? save(null) : ask(true))}>
-              {confirm ? "Delete routine and sets" : "Reset routine"}
-            </button>
-          </div>
-          {confirm && (
-            <button type="button" onClick={() => ask(false)}>
-              Cancel reset
-            </button>
-          )}
-        </section>
-        <section>
-          <h2>Session order</h2>
-          {r.names.map((move, i) => (
-            <div key={move} className="move">
-              <strong>{move}</strong>
-              <span>
-                {Math.min(setsAt(r, i), Math.max(0, n - setOffset(r, i)))}/{setsAt(r, i)}
-              </span>
+                </form>
+                <button type="button" onClick={() => choose(!swap)}>
+                  {swap ? "Keep exercise" : "Switch exercise"}
+                </button>
+                {swap &&
+                  alternatives(r).map((m) => (
+                    <button
+                      type="button"
+                      className="move"
+                      key={m.name}
+                      onClick={() =>
+                        apply({
+                          ...r,
+                          names: r.names.map((v, i) => (i === index ? m.name : v)),
+                        })
+                      }
+                    >
+                      {m.name} ↗
+                    </button>
+                  ))}
+              </>
+            ) : (
+              <p>
+                {r.entries.reduce((a, b) => a + b.reps, 0)} reps · Today counts towards your
+                week.
+              </p>
+            )}
+            <div className="legend">
+              <button
+                type="button"
+                disabled={!n}
+                onClick={() => apply({ ...r, entries: r.entries.slice(0, -1), until: 0 })}
+              >
+                Undo last set
+              </button>
+              <button type="button" onClick={() => (confirm ? save(null) : ask(true))}>
+                {confirm ? "Delete routine and sets" : "Reset routine"}
+              </button>
             </div>
-          ))}
-          {n > 0 && (
-            <>
-              <h2>Set history</h2>
-              {r.entries.map((e, i) => (
-                <div className="move" key={String(i + 1) + e.name}>
-                  <span>
-                    {i + 1}. {e.name}
-                  </span>
-                  <strong>
-                    {e.reps} reps{e.kg > 0 ? ` · ${e.kg} kg` : ""}
-                  </strong>
-                </div>
-              ))}
-            </>
-          )}
-        </section>
-      </div>
+            {confirm && (
+              <button type="button" onClick={() => ask(false)}>
+                Cancel reset
+              </button>
+            )}
+          </section>
+          <section>
+            <h2>Session order</h2>
+            {r.names.map((move, i) => (
+              <div key={move} className="move">
+                <strong>{move}</strong>
+                <span>
+                  {Math.min(setsAt(r, i), Math.max(0, n - setOffset(r, i)))}/{setsAt(r, i)}
+                </span>
+              </div>
+            ))}
+            {n > 0 && (
+              <>
+                <h2>Set history</h2>
+                {r.entries.map((e, i) => (
+                  <div className="move" key={String(i + 1) + e.name}>
+                    <span>
+                      {i + 1}. {e.name}
+                    </span>
+                    <strong>
+                      {e.reps} reps{e.kg > 0 ? ` · ${e.kg} kg` : ""}
+                    </strong>
+                  </div>
+                ))}
+              </>
+            )}
+          </section>
+        </div>
+      )}
     </>
   );
 }
@@ -401,7 +475,12 @@ export default function RoutinePanel({
     <section className="routine">
       <a href="#today">← Today</a>
       {r ? (
-        <Active r={r} save={save} />
+        <Active
+          key={JSON.stringify([r.entries.length, r.names, r.targets])}
+          language={profile?.language}
+          r={r}
+          save={save}
+        />
       ) : (
         <Builder profile={profile} count={count} save={save} />
       )}

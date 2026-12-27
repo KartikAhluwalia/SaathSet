@@ -106,3 +106,27 @@ export function counter(move: Move) {
     return { ...obs, detail, reps, gaps, cue };
   };
 }
+
+export function cameraMove(name: string): Move | undefined {
+  switch (name) {
+    case "Bodyweight squat":
+    case "Goblet squat":
+      return "squat";
+    case "Hammer curl":
+    case "Bicep curl":
+      return "curl";
+    case "Jumping jack":
+      return "jack";
+    default:
+      return undefined;
+  }
+}
+
+export function cameraCue(reps: number, target: number | undefined, fallback: string) {
+  if (!target) return fallback;
+  if (reps >= target) return "targetMet";
+  if (fallback !== "rep") return fallback;
+  if (target >= 4 && reps === target - 2) return "twoMore";
+  if (target >= 6 && reps === Math.ceil(target / 2)) return "halfway";
+  return fallback;
+}

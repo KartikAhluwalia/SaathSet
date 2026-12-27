@@ -26,6 +26,15 @@ test("PDF import needs review and preserves different set targets", async ({ pag
       },
     });
   });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "mediaDevices", {
+      value: {
+        getUserMedia: async () => {
+          throw new DOMException("Denied", "NotAllowedError");
+        },
+      },
+    });
+  });
   await page.goto("/");
   await expect(page.getByText("Start workout")).toBeVisible();
   const login = page.getByText("Sign in", { exact: true });
@@ -52,8 +61,13 @@ test("PDF import needs review and preserves different set targets", async ({ pag
     .selectOption("Bodyweight squat");
   await start.click();
   await expect(page.getByText("Sheet target · 8 reps")).toBeVisible();
+  await page.getByText("Train with camera").click();
+  await expect(page.getByText(/Camera permission denied/)).toBeVisible();
+  await expect(page.getByText("Save set 1")).toBeVisible();
   await page.getByLabel("Reps", { exact: true }).fill("7");
   await page.getByText("Save set 1").click();
   await expect(page.getByText("Sheet target · 10 reps")).toBeVisible();
+  await expect(page.getByText("Train with camera")).toHaveCount(0);
+  await expect(page.getByText("Skip rest")).toBeVisible();
   await expect(page.getByText(/Exercise 2 of 2 · Set 1 of 2/)).toBeVisible();
 });

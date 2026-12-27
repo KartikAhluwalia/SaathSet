@@ -48,6 +48,8 @@ export const library = [
   ),
   ...moves("Core", "Dumbbells", "Suitcase march", "Weighted crunch"),
   ...moves("Core", "Gym machines", "Cable Pallof press", "Abdominal crunch machine"),
+  ...moves("Legs", "Bodyweight", "Jumping jack"),
+  ...moves("Pull", "Dumbbells", "Bicep curl"),
 ];
 export type Options = {
   focus: Focus;

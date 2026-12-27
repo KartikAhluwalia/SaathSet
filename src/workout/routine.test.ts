@@ -14,7 +14,7 @@ import { finished, readLog } from "./week";
 
 const base = defaults(null, 0);
 it("keeps a substitute available for every focus and equipment selection", () => {
-  expect(new Set(library.map((m) => m.name)).size).toBe(36);
+  expect(new Set(library.map((m) => m.name)).size).toBe(library.length);
   for (const equipment of gear)
     for (const focus of focuses) {
       const r = build({ ...base, minutes: 60, equipment, focus, place: "Gym" });

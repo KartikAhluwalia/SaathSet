@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 test("permission denial keeps manual training available", async ({ page }) => {
   await page.addInitScript(() => {
@@ -18,7 +18,7 @@ test("permission denial keeps manual training available", async ({ page }) => {
   await page.getByText("Back to manual log").click();
   await expect(page.getByText("Log set 1")).toBeVisible();
 });
-test("local model starts and releases the camera", async ({ page }) => {
+async function camera(page: Page) {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "mediaDevices", {
       value: {
@@ -42,6 +42,9 @@ test("local model starts and releases the camera", async ({ page }) => {
       },
     });
   });
+}
+test("local model starts and releases the camera", async ({ page }) => {
+  await camera(page);
   await page.goto("/#form");
   const exercise = page.getByLabel("Exercise", { exact: true });
   await exercise.selectOption("curl");
@@ -53,4 +56,20 @@ test("local model starts and releases the camera", async ({ page }) => {
   await expect(page.locator("body")).not.toHaveAttribute("data-stopped", "yes");
   await page.getByText("Stop camera").click();
   await expect(page.locator("body")).toHaveAttribute("data-stopped", "yes");
+});
+test("cancelling a squat camera keeps manual input and releases the stream", async ({
+  page,
+}) => {
+  await camera(page);
+  await page.goto("/#routine");
+  await page.getByRole("combobox", { name: "Focus" }).selectOption("Legs");
+  await page.getByText("Begin routine").click();
+  await page.getByLabel("Reps", { exact: true }).fill("5");
+  await page.getByText("Train with camera").click();
+  await expect(page.getByText(/Can’t see one full leg/)).toBeVisible({ timeout: 20000 });
+  await page.getByText("Cancel camera").click();
+  await expect(page.locator("body")).toHaveAttribute("data-stopped", "yes");
+  await expect(page.getByLabel("Reps", { exact: true })).toHaveValue("5");
+  await expect(page.getByText("Undo last set")).toBeDisabled();
+  await expect(page.getByText("Skip rest")).toHaveCount(0);
 });

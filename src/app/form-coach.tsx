@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { coachLanguages } from "../workout/cues";
-import { counter, type Move, moves, type Point } from "../workout/motion";
+import { cameraCue, counter, type Move, moves, type Point } from "../workout/motion";
 import { useVoice } from "./use-voice";
 import "./form-coach.css";
 
@@ -60,21 +60,57 @@ function draw(
 }
 
 const empty = { reps: 0, gaps: 0, detail: "Waiting for movement", cue: "ready" };
+export function SetCamera({
+  move,
+  target,
+  language,
+  review,
+  cancel,
+}: {
+  move: Move;
+  target?: number;
+  language?: string;
+  review: (count: number) => void;
+  cancel: (reason?: string) => void;
+}) {
+  const report = useRef(empty);
+  return (
+    <div className="formcoach set-camera">
+      <p>{moves[move][1]}</p>
+      <Live
+        move={move}
+        target={target}
+        language={language}
+        report={report}
+        finish={cancel}
+        review={review}
+      />
+    </div>
+  );
+}
 function Live({
   move,
   finish,
   report,
+  target,
+  language,
+  review,
 }: {
   move: Move;
   finish: (error?: string) => void;
+  target?: number;
+  language?: string;
+  review?: (count: number) => void;
   report: { current: typeof empty };
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [running, show] = useState(false);
   const [stats, update] = useState(empty);
-  const [lang, choose] = useState("en-IN");
-  const voice = useVoice(`/api/coach?cue=${stats.cue}&lang=${lang}&tone=calm`, stats.reps);
+  const [lang, choose] = useState(language ?? "en-IN");
+  const reached = !!target && stats.reps >= target;
+  const cueName = cameraCue(stats.reps, target, stats.cue);
+  const voice = useVoice(`/api/coach?cue=${cueName}&lang=${lang}&tone=calm`, stats.reps);
   const tracker = useRef(counter(move));
   useEffect(() => {
     tracker.current = counter(move);
@@ -185,6 +221,10 @@ function Live({
               report.current = { reps: s.reps, gaps: s.gaps, detail: s.detail + label, cue };
               update(report.current);
               show(true);
+              if (target && s.reps >= target) {
+                cleanup();
+                return;
+              }
             }
             id = requestAnimationFrame(loop);
           } catch {
@@ -208,19 +248,30 @@ function Live({
       window.removeEventListener("pagehide", pageHide);
       cleanup();
     };
-  }, [finish, report]);
+  }, [finish, report, target]);
   return (
     <>
-      <Report {...stats} />
-      <div className="lens">
+      <Report {...stats} target={target} />
+      <div className="lens" hidden={reached}>
         <video ref={video} muted playsInline aria-label="Mirrored camera preview">
           <track kind="captions" />
         </video>
         <canvas ref={canvas} />
       </div>
-      <p>{running ? stats.detail : "Opening camera and loading tracker…"}</p>
-      <button className="log" type="button" onClick={() => finish()}>
-        Stop camera
+      <p>
+        {reached
+          ? "Target reached. Camera off. Review your count before saving."
+          : running
+            ? stats.detail
+            : "Opening camera and loading tracker…"}
+      </p>
+      {review && stats.reps > 0 && (
+        <button type="button" className="log" onClick={() => review(stats.reps)}>
+          Review {stats.reps} reps
+        </button>
+      )}
+      <button className={review ? "" : "log"} type="button" onClick={() => finish()}>
+        {review ? "Cancel camera" : "Stop camera"}
       </button>
       {running && (
         <div className="voicebar">
@@ -244,10 +295,13 @@ function Live({
     </>
   );
 }
-function Report({ reps, gaps }: { reps: number; gaps: number }) {
+function Report({ reps, gaps, target }: { reps: number; gaps: number; target?: number }) {
   return (
     <div className="repbar">
-      <b aria-live="polite">{reps} reps</b>
+      <b aria-live="polite">
+        {reps}
+        {target ? ` / ${target}` : ""} reps
+      </b>
       <span>Tracking gaps · {gaps}</span>
     </div>
   );

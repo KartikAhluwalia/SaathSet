@@ -10,6 +10,21 @@ function line(english: string, hindi: string, kannada: string) {
 }
 
 const cameraLines = {
+  halfway: line(
+    "Halfway there. Take your time.",
+    "आधे हो गए। आराम से करें।",
+    "ಅರ್ಧ ಆಯಿತು. ನಿಧಾನವಾಗಿ ಮಾಡಿ.",
+  ),
+  twoMore: line(
+    "Two left, whenever you're ready.",
+    "बस दो बाकी हैं। जब तैयार हों, तब करें।",
+    "ಇನ್ನೆರಡು ಬಾಕಿ. ಸಿದ್ಧರಾದಾಗ ಮಾಡಿ.",
+  ),
+  targetMet: line(
+    "That's your target. Take a breather and check the count.",
+    "लक्ष्य पूरा हो गया। थोड़ा आराम करें और गिनती देख लें।",
+    "ಗುರಿ ತಲುಪಿದ್ದೀರಿ. ಸ್ವಲ್ಪ ವಿಶ್ರಾಂತಿ ತೆಗೆದುಕೊಂಡು ಎಣಿಕೆ ಪರಿಶೀಲಿಸಿ.",
+  ),
   frame: line(
     "Move into view so I can see the movement.",
     "कैमरे के सामने आएँ ताकि आपकी हरकत दिखे।",

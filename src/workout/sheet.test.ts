@@ -32,3 +32,13 @@ it("never guesses unknown movements or ranges", () => {
   expect(fromSheet([...rows, ...rows], options)).toBeNull();
   expect(readRows(Array(10).fill({ name: "Other" }))).toHaveLength(6);
 });
+it("recognizes plural curl and jack names in an imported workout", () => {
+  const plan = fromSheet(
+    readRows([
+      { name: "Dumbbell biceps curls", sets: 2, reps: 8 },
+      { name: "Jumping jacks", sets: 1, reps: 10 },
+    ]),
+    options,
+  );
+  expect(plan?.names).toEqual(["Bicep curl", "Jumping jack"]);
+});

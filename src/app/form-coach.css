@@ -55,3 +55,19 @@
 .repbar b {
   font-size: 32px;
 }
+.formcoach.set-camera {
+  margin: 10px auto 0;
+}
+.camera-start {
+  border-block: 1px solid var(--line);
+  padding: 12px 0;
+  margin: 14px 0;
+}
+.camera-start button {
+  font-weight: 750;
+  color: var(--track);
+  min-height: 44px;
+}
+.camera-start small {
+  display: block;
+}
