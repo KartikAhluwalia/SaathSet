@@ -210,3 +210,24 @@ sender. Stop sharing or disconnect to remove it. Deleting a private entry does n
 4. Voice uses Saaras. The signed-in AI actions use 105B and share the notes quota of 40 requests
    per account per hour. Estimates are model-generated and vary with portion assumptions.
    API tests mock responses. Check availability and transcription with a real account.
+
+## Camera rep counter
+
+Install @mediapipe/tasks-vision 1.5.0. Run node scripts/prepare-pose.mjs from the
+repository root to prepare public/pose (curl required for the first download).
+Commit the five public files with the package manifest and lockfile so Vercel serves
+the same model and runtime. The pinned Pose Landmarker Lite model comes from Google.
+Keep the MediaPipe LICENSE and NOTICE files. No database migration.
+
+Open Today → Camera rep counter on localhost or HTTPS. Select an exercise, grant
+camera access, and use the suggested viewing direction. Check three known cycles
+at a comfortable pace against the count. Occlude a joint halfway through a cycle:
+the interrupted cycle should not count. Stop, navigate away and background the tab
+in separate runs. Check that the camera indicator clears each time. Test denial
+and retry, voice on/off, and the manual log. Optional Sarvam cues send cue IDs,
+language and style. Frames remain in the browser. See /pose/NOTICE for SDK metrics.
+
+These are heuristic motion counts using 2D landmarks. Angles and counts depend
+on camera placement. This is a separate practice view with no automatic set logging.
+Browser tests use a synthetic video stream and the real local model. Test physical
+movements on the target device before demonstrating.

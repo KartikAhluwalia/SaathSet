@@ -9,6 +9,7 @@ import { useCloud } from "./cloud";
 import Coach from "./coach";
 import Dashboard from "./dashboard";
 import Family from "./family";
+import FormCoach from "./form-coach";
 import Kitchen from "./kitchen";
 import RoutinePanel from "./routine-panel";
 import Sunrise from "./sunrise";
@@ -50,12 +51,14 @@ function Workout() {
   const { clock, log, temporary, dispatch } = useWeek();
   const [routine, setRoutine] = useState(false);
   const [train, setTrain] = useState(false);
+  const [camera, setCamera] = useState(false);
   const [meals, setMeals] = useState(false);
   const [family, setFamily] = useState("");
   const [checkIn, setCheckIn] = useState(false);
   const [reset, setReset] = useState(false);
   useEffect(() => {
     function change() {
+      setCamera(location.hash === "#form");
       setMeals(location.hash === "#meals");
       setFamily(/^#family(=|$)/.test(location.hash) ? location.hash : "");
       setRoutine(location.hash === "#routine");
@@ -109,7 +112,9 @@ function Workout() {
       {temporary && (
         <p role="alert">Storage unavailable. This workout may disappear on refresh.</p>
       )}
-      {meals ? (
+      {camera ? (
+        <FormCoach />
+      ) : meals ? (
         <Kitchen />
       ) : family ? (
         <Family key={family} hash={family} clock={clock} log={log} />
@@ -164,6 +169,9 @@ function Workout() {
                 </button>
               )}
             </div>
+            <a className="routine-link" href="#form">
+              Camera rep counter ↗
+            </a>
             <section className="history">
               <div className="legend">
                 <h2>Set log</h2>
@@ -232,12 +240,12 @@ function Workout() {
       <nav className="dock" aria-label="Main">
         <a
           href="#today"
-          aria-current={!train && !family && !meals && !routine ? "page" : undefined}
+          aria-current={!train && !family && !meals && !camera && !routine ? "page" : undefined}
         >
           <House size={20} />
           Today
         </a>
-        <a href="#train" aria-current={train ? "page" : undefined}>
+        <a href="#train" aria-current={train || camera ? "page" : undefined}>
           <Dumbbell size={20} />
           Train
         </a>

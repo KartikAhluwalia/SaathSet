@@ -116,6 +116,9 @@ export default function Dashboard({
             Check in before training
           </button>
         )}
+        <a className="routine-link" href="#form">
+          Camera rep counter <ArrowUpRight size={18} />
+        </a>
         <a className="routine-link" href="#routine">
           {routine
             ? (routine.entries.length === routine.names.length * routine.sets

@@ -9,7 +9,27 @@ function line(english: string, hindi: string, kannada: string) {
   return { "en-IN": english, "hi-IN": hindi, "kn-IN": kannada };
 }
 
+const cameraLines = {
+  frame: line(
+    "Move into view so I can see the movement.",
+    "कैमरे के सामने आएँ ताकि आपकी हरकत दिखे।",
+    "ಚಲನೆ ಕಾಣುವಂತೆ ಕ್ಯಾಮೆರಾ ಮುಂದೆ ಬನ್ನಿ.",
+  ),
+  ready: line(
+    "Pause at your starting position.",
+    "शुरुआत की स्थिति में थोड़ा रुकें।",
+    "ಆರಂಭದ ಸ್ಥಿತಿಯಲ್ಲಿ ಸ್ವಲ್ಪ ನಿಲ್ಲಿ.",
+  ),
+  track: line(
+    "I'm counting. Take your time.",
+    "मैं गिन रहा हूँ। आराम से करें।",
+    "ನಾನು ಎಣಿಸುತ್ತಿದ್ದೇನೆ. ನಿಧಾನವಾಗಿ ಮಾಡಿ.",
+  ),
+  return: line("Return when you’re ready.", "तैयार हों तो वापस आएँ।", "ಸಿದ್ಧರಾದಾಗ ಹಿಂದಿರುಗಿ."),
+  rep: line("Rep counted.", "एक और गिन लिया।", "ಒಂದು ಎಣಿಸಲಾಗಿದೆ."),
+};
 const buddy = {
+  ...cameraLines,
   shortDone: line(
     "We made it fit your day. Nice work showing up.",
     "आज जितना वक़्त था, उसमें कर लिया। अच्छा लगा साथ में।",
@@ -111,6 +131,7 @@ const buddy = {
 export type Cue = keyof typeof buddy;
 
 const calm: Record<Cue, Record<Language, string>> = {
+  ...cameraLines,
   shortDone: line(
     "That’s your shorter session complete.",
     "आज का छोटा सेशन पूरा हुआ।",
