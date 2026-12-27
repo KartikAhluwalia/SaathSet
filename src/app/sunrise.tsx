@@ -76,7 +76,7 @@ function Metro({ progress }: { progress: number }) {
   );
 }
 
-function Skyline({ progress, delhi }: { progress: number; delhi: boolean }) {
+export function Skyline({ progress, delhi }: { progress: number; delhi: boolean }) {
   const [top, middle, horizon] = light[Math.round(progress * (light.length - 1))] ?? light[0];
   return (
     <svg

@@ -1,0 +1,65 @@
+.family {
+  max-width: 650px;
+  margin: 32px auto 100px;
+  overflow-wrap: anywhere;
+}
+.family h1 {
+  font-size: clamp(40px, 12vw, 88px);
+  margin: 12px 0 20px;
+}
+.family h2,
+.family p,
+.family a,
+.family [role="status"] {
+  margin: 16px 0;
+  line-height: 1.45;
+}
+.family a {
+  display: block;
+  color: var(--track);
+  font-weight: 750;
+}
+.family output {
+  font-size: clamp(38px, 10vw, 68px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+.familyweek {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  text-align: center;
+}
+.familyweek span {
+  border-bottom: 2px solid;
+  padding: 8px 0;
+  font-weight: 700;
+  font-size: 14px;
+}
+.familyweek [data-done="true"] {
+  background: var(--track);
+  color: white;
+}
+.walkfields {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.walkfields label {
+  flex: auto;
+  min-width: 0;
+  font-weight: 700;
+}
+.walkfields input,
+.walkfields select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  color: inherit;
+  border: 1px solid;
+  padding: 8px;
+  font: inherit;
+  min-height: 46px;
+  margin-top: 6px;
+}

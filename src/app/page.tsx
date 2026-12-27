@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, Check, Dumbbell, House, Undo2 } from "lucide-react";
+import { ArrowLeftRight, Check, Dumbbell, House, Undo2, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { exercises, setCount } from "../workout/session";
 import { dateKey, today } from "../workout/week";
@@ -8,6 +8,7 @@ import Account from "./account";
 import { useCloud } from "./cloud";
 import Coach from "./coach";
 import Dashboard from "./dashboard";
+import Family from "./family";
 import RoutinePanel from "./routine-panel";
 import Sunrise from "./sunrise";
 import { useWeek } from "./use-week";
@@ -48,10 +49,12 @@ function Workout() {
   const { clock, log, temporary, dispatch } = useWeek();
   const [routine, setRoutine] = useState(false);
   const [train, setTrain] = useState(false);
+  const [family, setFamily] = useState("");
   const [checkIn, setCheckIn] = useState(false);
   const [reset, setReset] = useState(false);
   useEffect(() => {
     function change() {
+      setFamily(/^#family(=|$)/.test(location.hash) ? location.hash : "");
       setRoutine(location.hash === "#routine");
       setTrain(location.hash === "#train");
       setReset(false);
@@ -103,7 +106,9 @@ function Workout() {
       {temporary && (
         <p role="alert">Storage unavailable. This workout may disappear on refresh.</p>
       )}
-      {routine ? (
+      {family ? (
+        <Family key={family} hash={family} clock={clock} log={log} />
+      ) : routine ? (
         <RoutinePanel
           key={dateKey(clock)}
           clock={clock}
@@ -220,13 +225,17 @@ function Workout() {
         </div>
       )}
       <nav className="dock" aria-label="Main">
-        <a href="#today" aria-current={!train ? "page" : undefined}>
+        <a href="#today" aria-current={!train && !family ? "page" : undefined}>
           <House size={20} />
           Today
         </a>
         <a href="#train" aria-current={train ? "page" : undefined}>
           <Dumbbell size={20} />
           Train
+        </a>
+        <a href="#family" aria-current={family ? "page" : undefined}>
+          <Users size={20} />
+          Family
         </a>
       </nav>
     </main>
