@@ -38,7 +38,15 @@ test("signed-in family sharing is explicit and revocable", async ({ page }) => {
       },
     }),
   );
+  let mine = "";
+  await page.route("**/api/assist", (route) =>
+    route.fulfill({ json: { tone: "pressure", text: "Want to walk together?" } }),
+  );
   await page.route("**/rest/v1/**", (r) => {
+    if (r.request().url().includes("rpc/family_note")) {
+      mine = r.request().postDataJSON().message ?? mine;
+      return r.fulfill({ json: { mine, theirs: "Hi!" } });
+    }
     if (!r.request().url().includes("rpc/family_action")) return r.fulfill({ json: [] });
     const { op, token } = r.request().postDataJSON();
     return r.fulfill({
@@ -68,6 +76,19 @@ test("signed-in family sharing is explicit and revocable", async ({ page }) => {
   await page.getByLabel("Have a code?").fill("xyz");
   await page.getByText("Connect and share my progress").click();
   await expect(page.getByText("Stay active · 2 / 3 days")).toBeVisible();
+  await page.getByText("Notes with Maa").click();
+  await expect(page.getByText("Hi!")).toBeVisible();
+  await page.getByLabel("English note").fill("Hurry up");
+  await page.getByText("Check tone").click();
+  await expect(page.getByText(/may feel like pressure/)).toBeVisible();
+  await page.getByText("Suggest warmer wording").click();
+  await page.getByText("Use suggestion").click();
+  expect(mine).toBe("");
+  await page.getByText("Send note", { exact: true }).click();
+  await expect(page.getByText(/You sent/)).toBeVisible();
+  expect(mine).toBe("Want to walk together?");
+  await page.getByText("Remove my note").click();
+  await expect(page.getByText(/You sent/)).toHaveCount(0);
   page.once("dialog", (d) => d.accept());
   await page.getByText("Disconnect", { exact: true }).click();
   await expect(page.getByText("Disconnect", { exact: true })).toHaveCount(0);

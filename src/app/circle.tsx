@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useCloud } from "./cloud";
+import { Notes } from "./extras";
 
 type Member = {
   id: string;
@@ -65,8 +66,9 @@ export default function Circle() {
           <h3>{m.name}</h3>
           <p>
             {m.goal ?? "No goal yet"} · {m.days}
-            {m.target ? " / " + m.target : ""} days
+            {m.target ? ` / ${m.target}` : ""} days
           </p>
+          <Notes pair={m.id} name={m.name} />
           <progress
             aria-label={m.name}
             max={m.target ?? 7}
@@ -76,9 +78,7 @@ export default function Circle() {
             type="button"
             disabled={busy}
             onClick={() => {
-              if (
-                window.confirm("Stop sharing with " + m.name + " and cancel your unused code?")
-              )
+              if (window.confirm(`Stop sharing with ${m.name} and cancel your unused code?`))
                 void run("leave", m.id);
             }}
           >

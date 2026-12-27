@@ -178,3 +178,19 @@ caption and spoken cue match the selected language, log a set, then switch to
 the floor. Check that the new cue matches the current exercise. Try replay and
 mute. A failure must leave the manual log usable. Automated tests mock both
 services and cannot establish fluency or actual API availability.
+
+## Family notes and trainer sheets
+
+Apply the notes migration after the family migration. Use two connected test accounts.
+Record or type a short English note. Check tone (Prism) and request a warmer wording
+(Qwen via Token Factory). Neither action sends a note. Review, send, refresh from the
+other account and prepare Hindi audio (Mayura and Bulbul). Verify replacement, removal
+and disconnect. Saaras translates recorded input to English. Only the latest text per
+direction is kept in the database. AI tools send text to Sarvam on request.
+
+Signed-in routine builder: upload a cropped, non-sensitive JPEG or PNG under 3 MB.
+Document AI reads focus, equipment, duration and place. Verify nothing changes until
+you replace the request, review it, then choose Use my request (105B). For failed scans,
+enter preferences manually. This does not copy exact exercises or sets.
+Per signed-in account per clock hour: five scan attempts and forty note AI actions.
+Live API access, costs and voice quality require manual verification.

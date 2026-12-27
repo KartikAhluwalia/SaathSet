@@ -1,0 +1,31 @@
+.extras {
+  border-block: 1px solid var(--line);
+  padding: 10px 0;
+  margin: 14px 0;
+  overflow-wrap: anywhere;
+}
+.extras :where(summary, button) {
+  cursor: pointer;
+  color: var(--track);
+  min-height: 44px;
+  padding: 12px 6px;
+  font-weight: 750;
+}
+.extras :where(textarea, input, select, audio) {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 10px 0;
+  font-size: 16px;
+}
+.extras :where(blockquote) {
+  margin: 12px 0;
+  padding: 12px;
+  border-left: 3px solid var(--track);
+}
+.extras :where(small) {
+  display: block;
+}
+.extras .log {
+  color: white;
+}

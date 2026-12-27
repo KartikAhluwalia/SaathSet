@@ -1,0 +1,262 @@
+import { useState } from "react";
+import { coachLanguages } from "../workout/cues";
+import { useCloud } from "./cloud";
+import { useRecorder } from "./use-recorder";
+import "./extras.css";
+
+export function Sheet({
+  apply,
+  disabled,
+}: {
+  apply: (text: string) => void;
+  disabled: boolean;
+}) {
+  const cloud = useCloud();
+  const [file, pick] = useState<File>();
+  const [text, preview] = useState("");
+  const [busy, wait] = useState(false);
+  const [message, say] = useState("");
+  if (!cloud) return null;
+  async function scan() {
+    if (!file || !cloud) return;
+    wait(true);
+    say("Reading workout sheet…");
+    preview("");
+    try {
+      const data = await cloud.assist(file);
+      preview(data.text);
+      say("Review these preferences. Exercises and sets are not imported.");
+    } catch (e) {
+      say(
+        e instanceof Error
+          ? e.message
+          : "Couldn’t read the sheet. Type your preferences below.",
+      );
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <details className="extras">
+      <summary>Import a trainer’s sheet</summary>
+      <p>
+        Choose a cropped JPG or PNG under 3 MB. Remove personal details first. Read sheet sends
+        the image to Sarvam Document AI.
+      </p>
+      <input
+        aria-label="Workout sheet"
+        type="file"
+        accept="image/png,image/jpeg"
+        disabled={busy}
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          preview("");
+          pick(undefined);
+          say("");
+          if (!f) return;
+          if (f.size > 3000000 || !["image/png", "image/jpeg"].includes(f.type)) {
+            say("Choose a JPG or PNG up to 3 MB.");
+            return;
+          }
+          pick(f);
+        }}
+      />
+      <button type="button" disabled={!file || busy || disabled} onClick={scan}>
+        Read sheet
+      </button>
+      <div role="status">{message}</div>
+      {text && (
+        <>
+          <p>{text}</p>
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => {
+              apply(text);
+              preview("");
+              say("Edit the request below, then choose Use my request.");
+            }}
+          >
+            Replace request with these details
+          </button>
+        </>
+      )}
+    </details>
+  );
+}
+
+export function Notes({ pair, name }: { pair: string; name: string }) {
+  const cloud = useCloud();
+  const [draft, edit] = useState("");
+  const [saved, set] = useState<{ mine: string | null; theirs: string | null }>();
+  const [lang, choose] = useState<string>(cloud?.profile?.language ?? "en-IN");
+  const [notice, say] = useState("");
+  const [busy, wait] = useState(false);
+  const [clip, play] = useState<{ caption: string; audio: string }>();
+  const [suggestion, suggest] = useState("");
+  function change(v: string) {
+    edit(v);
+    say("");
+    suggest("");
+  }
+  const mic = useRecorder(
+    () => {},
+    (v) => change(v.slice(0, 240)),
+    10,
+  );
+  if (!cloud) return null;
+  async function act(action: string) {
+    if (!cloud) return;
+    wait(true);
+    say("");
+    play(undefined);
+    suggest("");
+    try {
+      if (action === "send" || action === "read" || action === "remove") {
+        const { data, error } = await cloud.note(
+          pair,
+          action === "read" ? undefined : action === "remove" ? "" : draft.trim(),
+        );
+        if (error || !data) throw Error("Check the connection and try again.");
+        set(data);
+        if (action !== "read") {
+          edit("");
+          say(action === "send" ? "Note sent." : "Your note was removed.");
+        }
+        return;
+      }
+      const out = await cloud.assist({
+        action,
+        text: action === "listen" ? (saved?.theirs ?? "") : draft,
+        lang,
+      });
+      if (action === "listen") play(out);
+      if (action === "rewrite") suggest(out.text);
+      if (action === "tone")
+        say(
+          out.tone === "pressure"
+            ? "This may feel like pressure. Try offering to join them."
+            : out.tone === "warm"
+              ? "This sounds encouraging."
+              : "The tone is unclear. Try adding a personal detail.",
+        );
+    } catch (e) {
+      if (action === "read") set(undefined);
+      say(e instanceof Error ? e.message : "Please try again.");
+    } finally {
+      wait(false);
+    }
+  }
+  const locked = busy || mic.phase !== "idle";
+  return (
+    <details
+      className="extras"
+      onToggle={(e) => {
+        if (e.currentTarget.open && !busy) void act("read");
+      }}
+    >
+      <summary>Notes with {name}</summary>
+      <p>
+        Only your latest note each is kept. Disconnecting clears both. Refresh to check for
+        replies.
+      </p>
+      <button type="button" disabled={locked} onClick={() => act("read")}>
+        Refresh notes
+      </button>
+      {saved?.theirs && (
+        <>
+          <blockquote>{saved.theirs}</blockquote>
+          <label>
+            Listen in
+            <select
+              value={lang}
+              disabled={locked}
+              onChange={(e) => {
+                choose(e.target.value);
+                play(undefined);
+              }}
+            >
+              {Object.entries(coachLanguages).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="button" disabled={locked} onClick={() => act("listen")}>
+            Prepare audio
+          </button>
+          {clip && (
+            <>
+              <p>{clip.caption}</p>
+              <audio controls src={`data:audio/wav;base64,${clip.audio}`}>
+                <track kind="captions" />
+              </audio>
+            </>
+          )}
+        </>
+      )}
+      {saved?.mine && (
+        <>
+          <p>You sent · {saved.mine}</p>
+          <button type="button" disabled={locked} onClick={() => act("remove")}>
+            Remove my note
+          </button>
+        </>
+      )}
+      <label>
+        English note
+        <textarea
+          value={draft}
+          disabled={locked}
+          maxLength={240}
+          placeholder="Maa, shall we take a walk after dinner?"
+          onChange={(e) => change(e.target.value)}
+        />
+      </label>
+      <small>
+        Recording sends up to 10 seconds to Saaras for English text. Tone, rewrite and audio
+        tools send the selected text to Sarvam. Review before sending.
+      </small>
+      {mic.phase === "idle" ? (
+        <button type="button" disabled={busy} onClick={mic.start}>
+          Record note
+        </button>
+      ) : (
+        <>
+          {mic.recording && (
+            <button type="button" onClick={mic.send}>
+              Transcribe note
+            </button>
+          )}
+          <button type="button" onClick={mic.cancel}>
+            Cancel recording
+          </button>
+        </>
+      )}
+      <button type="button" disabled={locked || !draft.trim()} onClick={() => act("tone")}>
+        Check tone
+      </button>
+      <button type="button" disabled={locked || !draft.trim()} onClick={() => act("rewrite")}>
+        Suggest warmer wording
+      </button>
+      {suggestion && (
+        <>
+          <p>{suggestion}</p>
+          <button type="button" onClick={() => change(suggestion)}>
+            Use suggestion
+          </button>
+        </>
+      )}
+      <div role="status">{mic.message || (busy ? "Working…" : notice)}</div>
+      <button
+        type="button"
+        className="log"
+        disabled={locked || !draft.trim() || !saved}
+        onClick={() => act("send")}
+      >
+        {saved?.mine ? "Replace my note" : "Send note"}
+      </button>
+    </details>
+  );
+}

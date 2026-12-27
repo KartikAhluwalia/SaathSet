@@ -17,6 +17,7 @@ import {
 } from "../workout/routine";
 import { dateKey, finished, type Log, today, weekOf } from "../workout/week";
 import { useCloud } from "./cloud";
+import { Sheet } from "./extras";
 import { useRecorder } from "./use-recorder";
 
 function Rest({ until, skip }: { until: number; skip: () => void }) {
@@ -113,6 +114,7 @@ function Builder({
       </div>
       <div className="workout">
         <div>
+          <Sheet apply={write} disabled={waiting || mic.phase !== "idle"} />
           <label>
             What works today?
             <textarea

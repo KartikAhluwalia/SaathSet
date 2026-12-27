@@ -57,6 +57,26 @@ export async function loadCloud(
   const queue = writeQueue(report);
   const log = readLog(Object.fromEntries(sessions.data.map((row) => [row.workout_date, row])));
   const store = {
+    note(pair: string, message?: string) {
+      return db.rpc("family_note", { pair, message: message ?? null });
+    },
+    async assist(body: Blob | Record<string, string>) {
+      const session = await db.auth.getSession();
+      const token = session.data.session?.access_token;
+      if (!token) throw Error();
+      const res = await fetch("/api/assist", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: body instanceof Blob ? body : JSON.stringify(body),
+      });
+      if (!res.ok)
+        throw Error(
+          res.status === 429
+            ? "Hourly limit reached. Try later."
+            : "Request failed. Try again later.",
+        );
+      return res.json();
+    },
     family(op: string, token?: string) {
       return db.rpc("family_action", { op, token: token ?? null });
     },
