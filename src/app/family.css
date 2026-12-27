@@ -63,3 +63,38 @@
   min-height: 46px;
   margin-top: 6px;
 }
+.family .log {
+  width: 100%;
+  padding: 14px 18px;
+  justify-content: center;
+}
+.circle {
+  margin: 26px 0;
+  border-block: 2px solid;
+  padding-bottom: 16px;
+}
+.circle :where(button, summary) {
+  color: var(--track);
+  cursor: pointer;
+  font-weight: 700;
+  padding: 12px 8px;
+  min-height: 44px;
+}
+.circle :where(article) {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.circle :where(progress, input) {
+  width: 100%;
+  display: block;
+  accent-color: var(--track);
+}
+.circle :where(input) {
+  padding: 12px;
+  font-size: 16px;
+  margin: 8px 0;
+}
+.circle :where(label) {
+  display: block;
+  margin-top: 14px;
+}

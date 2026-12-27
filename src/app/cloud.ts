@@ -57,6 +57,9 @@ export async function loadCloud(
   const queue = writeQueue(report);
   const log = readLog(Object.fromEntries(sessions.data.map((row) => [row.workout_date, row])));
   const store = {
+    family(op: string, token?: string) {
+      return db.rpc("family_action", { op, token: token ?? null });
+    },
     log,
     profile: readProfile(profiles.data),
     city: String(profiles.data?.city ?? "Bengaluru"),

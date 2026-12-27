@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { dateKey, finished, type Log, weekOf } from "../workout/week";
+import Circle from "./circle";
 import { Skyline } from "./sunrise";
 import "./family.css";
 
@@ -102,6 +103,8 @@ export default function Family({ hash, clock, log }: { hash: string; clock: Date
               </span>
             ))}
           </div>
+          <Circle />
+          <h2>Plan a walk</h2>
           <p>Invite someone to walk at the same time, wherever they are. No account needed.</p>
           <div className="walkfields">
             <label>
