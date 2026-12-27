@@ -20,7 +20,8 @@ export default function Dashboard({
   const hour = clock.getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const session = today(log, clock);
-  const done = finished(session);
+  const done = session.completed.length === (session.target ?? setCount);
+  const routine = session.routine;
   const week = weekOf(clock);
   const count = week.filter((day) => finished(log[dateKey(day)])).length;
   const sets = session.completed.length;
@@ -63,7 +64,13 @@ export default function Dashboard({
             return (
               <div
                 key={key}
-                className={complete ? "trained" : entry?.completed.length ? "started" : ""}
+                className={
+                  complete
+                    ? "trained"
+                    : entry?.completed.length || entry?.routine?.entries.length
+                      ? "started"
+                      : ""
+                }
                 aria-current={key === dateKey(clock) ? "date" : undefined}
               >
                 <span>{day.toLocaleDateString("en-IN", { weekday: "short" })}</span>
@@ -83,7 +90,7 @@ export default function Dashboard({
         <p className="weeknote">
           {target && count >= target
             ? "Weekly goal reached."
-            : done
+            : finished(session)
               ? "Today counts towards your week."
               : "Finish your session to mark a day."}
         </p>
@@ -109,6 +116,16 @@ export default function Dashboard({
             Check in before training
           </button>
         )}
+        <a className="routine-link" href="#routine">
+          {routine
+            ? (routine.entries.length === routine.names.length * routine.sets
+                ? "Review routine"
+                : "Resume routine") +
+              " · " +
+              routine.options.focus
+            : "Build a routine"}{" "}
+          <ArrowUpRight size={18} />
+        </a>
         <Profile
           onProfile={setProfile}
           language={profile?.language ?? "en-IN"}

@@ -1,3 +1,4 @@
+import { validRoutine } from "./routine";
 import { initialSession, type Session, setCount } from "./session";
 
 export type Log = Record<string, Session>;
@@ -16,7 +17,11 @@ export function weekOf(date: Date) {
   );
 }
 export function finished(s?: Session) {
-  return !!s && s.completed.length === (s.target ?? setCount);
+  return (
+    !!s &&
+    (s.completed.length === (s.target ?? setCount) ||
+      !!(s.routine && s.routine.entries.length === s.routine.names.length * s.routine.sets))
+  );
 }
 function press(v: unknown) {
   return v === "bench" || v === "floor";
@@ -33,7 +38,12 @@ export function readLog(raw: unknown): Log {
       value.completed.length <= target &&
       value.completed.every(press)
     ) {
-      log[key] = { active: value.active, target, completed: value.completed };
+      log[key] = {
+        active: value.active,
+        target,
+        ...(validRoutine(value.routine) ? { routine: value.routine } : {}),
+        completed: value.completed,
+      };
     }
   }
   return log;

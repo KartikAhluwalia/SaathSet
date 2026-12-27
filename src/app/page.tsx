@@ -8,6 +8,7 @@ import Account from "./account";
 import { useCloud } from "./cloud";
 import Coach from "./coach";
 import Dashboard from "./dashboard";
+import RoutinePanel from "./routine-panel";
 import Sunrise from "./sunrise";
 import { useWeek } from "./use-week";
 
@@ -45,11 +46,13 @@ export default function Page() {
 function Workout() {
   const cloud = useCloud();
   const { clock, log, temporary, dispatch } = useWeek();
+  const [routine, setRoutine] = useState(false);
   const [train, setTrain] = useState(false);
   const [checkIn, setCheckIn] = useState(false);
   const [reset, setReset] = useState(false);
   useEffect(() => {
     function change() {
+      setRoutine(location.hash === "#routine");
       setTrain(location.hash === "#train");
       setReset(false);
       setCheckIn(false);
@@ -100,7 +103,14 @@ function Workout() {
       {temporary && (
         <p role="alert">Storage unavailable. This workout may disappear on refresh.</p>
       )}
-      {!train ? (
+      {routine ? (
+        <RoutinePanel
+          key={dateKey(clock)}
+          clock={clock}
+          log={log}
+          save={(r) => dispatch({ routine: r })}
+        />
+      ) : !train ? (
         <Dashboard
           clock={clock}
           log={log}

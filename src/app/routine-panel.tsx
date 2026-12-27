@@ -1,0 +1,398 @@
+import { useEffect, useState } from "react";
+import { type Profile, readProfile } from "../workout/profile";
+import {
+  alternatives,
+  build,
+  defaults,
+  fields,
+  focuses,
+  gear,
+  levels,
+  library,
+  type Options,
+  places,
+  type Routine,
+  record,
+  split,
+} from "../workout/routine";
+import { dateKey, finished, type Log, today, weekOf } from "../workout/week";
+import { useCloud } from "./cloud";
+import { useRecorder } from "./use-recorder";
+
+function Rest({ until, skip }: { until: number; skip: () => void }) {
+  const [now, tick] = useState(Date.now);
+  useEffect(() => {
+    if (!until || until <= Date.now()) return;
+    const timer = setInterval(() => {
+      tick(Date.now());
+      if (Date.now() >= until) clearInterval(timer);
+    }, 500);
+    return () => clearInterval(timer);
+  }, [until]);
+  return until > now ? (
+    <div className="legend">
+      Rest · {Math.ceil((until - now) / 1000)}s
+      <button type="button" onClick={skip}>
+        Skip rest
+      </button>
+    </div>
+  ) : null;
+}
+function Picker<T extends string>({
+  label,
+  value,
+  items,
+  change,
+}: {
+  label: string;
+  value: T;
+  items: readonly T[];
+  change: (v: T) => void;
+}) {
+  return (
+    <label>
+      {label}
+      <select value={value} onChange={(e) => change(e.target.value as T)}>
+        {items.map((item) => (
+          <option key={item}>{item}</option>
+        ))}
+      </select>
+    </label>
+  );
+}
+function Builder({
+  profile,
+  count,
+  save,
+}: {
+  profile: Profile | null;
+  count: number;
+  save: (r: Routine) => void;
+}) {
+  const [o, set] = useState(() => defaults(profile, count));
+  const [note, write] = useState("");
+  const [notice, say] = useState("");
+  const [waiting, wait] = useState(false);
+  const mic = useRecorder(() => {}, write, 10);
+  function update(change: Partial<Options>) {
+    const next = { ...o, ...change };
+    if (next.place === "Home" && next.equipment === "Gym machines")
+      next.equipment = "Bodyweight";
+    set(next);
+  }
+  async function interpret() {
+    wait(true);
+    try {
+      const response = await fetch("/api/routine", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: note }),
+      });
+      const data = response.ok && fields(await response.json());
+      if (!data) throw Error();
+      update(data);
+      say("Check the selections below before you start.");
+    } catch {
+      say("Couldn’t read that request. Choose your settings below.");
+    } finally {
+      wait(false);
+    }
+  }
+  const r = build(o, profile?.goal);
+  const plan = split(profile?.days ?? 3);
+  return (
+    <>
+      <div className="kicker">Your week · {profile?.goal ?? "Training"}</div>
+      <h1>Build a routine</h1>
+      <div className="strip">
+        {plan.map((f, i) => (
+          <span key={String(i + 1) + f} className={i === count % plan.length ? "chosen" : ""}>
+            {i + 1} / {f}
+          </span>
+        ))}
+      </div>
+      <div className="workout">
+        <div>
+          <label>
+            What works today?
+            <textarea
+              maxLength={300}
+              value={note}
+              placeholder="20 minutes at home, legs, no equipment"
+              onChange={(e) => write(e.target.value)}
+              disabled={waiting}
+            />
+          </label>
+          <small>
+            Voice sends up to 10s to Saaras. Review the text before sending it to Sarvam 105B.
+          </small>
+          <div className="legend">
+            {mic.phase === "idle" ? (
+              <button type="button" disabled={waiting} onClick={mic.start}>
+                Speak preferences
+              </button>
+            ) : (
+              <>
+                {mic.recording && (
+                  <button type="button" onClick={mic.send}>
+                    Transcribe
+                  </button>
+                )}
+                <button type="button" onClick={mic.cancel}>
+                  Cancel
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              disabled={waiting || !note.trim() || mic.phase !== "idle"}
+              onClick={interpret}
+            >
+              {waiting ? "Reading…" : "Use my request"}
+            </button>
+          </div>
+          <small aria-live="polite">{mic.message || notice}</small>
+          <fieldset disabled={waiting} className="routine-grid">
+            <Picker
+              label="Location"
+              value={o.place}
+              items={places}
+              change={(place) => update({ place })}
+            />
+            <Picker
+              label="Available equipment"
+              value={o.equipment}
+              items={gear.filter((g) => o.place === "Gym" || g !== "Gym machines")}
+              change={(equipment) => update({ equipment })}
+            />
+            <Picker
+              label="Focus"
+              value={o.focus}
+              items={focuses}
+              change={(focus) => update({ focus })}
+            />
+            <Picker
+              label="Experience"
+              value={o.level}
+              items={levels}
+              change={(level) => update({ level })}
+            />
+            <label>
+              Minutes
+              <input
+                type="number"
+                min={1}
+                max={240}
+                value={o.minutes || ""}
+                onChange={(e) => update({ minutes: Number(e.target.value) })}
+              />
+            </label>
+            <Picker
+              label="Energy"
+              items={["Usual", "Take it easy"]}
+              value={o.easy ? "Take it easy" : "Usual"}
+              change={(v) => update({ easy: v !== "Usual" })}
+            />
+          </fieldset>
+        </div>
+        <section>
+          <div className="kicker">Preview · {r.names.length * r.sets} sets</div>
+          {r.names.map((name) => (
+            <div className="move" key={name}>
+              <strong>{name}</strong>
+              <span>× {r.sets}</span>
+            </div>
+          ))}
+          <p>Time is an estimate. Rest as long as you need.</p>
+          <button
+            className="log"
+            type="button"
+            disabled={
+              waiting ||
+              mic.phase !== "idle" ||
+              !Number.isInteger(o.minutes) ||
+              o.minutes < 1 ||
+              o.minutes > 240
+            }
+            onClick={() => save(r)}
+          >
+            Begin routine
+          </button>
+        </section>
+      </div>
+    </>
+  );
+}
+function Active({ r, save }: { r: Routine; save: (r: Routine | null) => void }) {
+  const [reps, setReps] = useState("");
+  const [kg, setKg] = useState("");
+  const [confirm, ask] = useState(false);
+  const [swap, choose] = useState(false);
+  const n = r.entries.length;
+  const index = Math.floor(n / r.sets);
+  const name = r.names[index];
+  const total = r.names.length * r.sets;
+  const weighted = library.find((m) => m.name === name)?.equipment !== "Bodyweight";
+  function apply(next: Routine) {
+    setReps("");
+    setKg("");
+    choose(false);
+    ask(false);
+    save(next);
+  }
+  return (
+    <>
+      <div className="kicker">
+        {r.options.focus} · {n} / {total} sets
+      </div>
+      <h1>{name ?? "Routine complete"}</h1>
+      <progress aria-label="Routine progress" value={n} max={total} />
+      <div className="workout">
+        <section>
+          {name ? (
+            <>
+              <Rest until={r.until} skip={() => save({ ...r, until: 0 })} />
+              <p>
+                Exercise {index + 1} of {r.names.length} · Set {(n % r.sets) + 1} of {r.sets}
+              </p>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const next = record(r, Number(reps), weighted ? Number(kg) : 0, Date.now());
+                  if (next !== r) apply(next);
+                }}
+              >
+                <div className="routine-grid">
+                  <label>
+                    Reps
+                    <input
+                      required
+                      type="number"
+                      min="1"
+                      max="999"
+                      value={reps}
+                      onChange={(e) => setReps(e.target.value)}
+                    />
+                  </label>
+                  {weighted && (
+                    <label>
+                      Total kg (optional)
+                      <input
+                        type="number"
+                        min="0"
+                        max="1000"
+                        step="any"
+                        value={kg}
+                        onChange={(e) => setKg(e.target.value)}
+                      />
+                    </label>
+                  )}
+                </div>
+                <button className="log" type="submit">
+                  Save set {n + 1}
+                </button>
+              </form>
+              <button type="button" onClick={() => choose(!swap)}>
+                {swap ? "Keep exercise" : "Switch exercise"}
+              </button>
+              {swap &&
+                alternatives(r).map((m) => (
+                  <button
+                    type="button"
+                    className="move"
+                    key={m.name}
+                    onClick={() =>
+                      apply({ ...r, names: r.names.map((v, i) => (i === index ? m.name : v)) })
+                    }
+                  >
+                    {m.name} ↗
+                  </button>
+                ))}
+            </>
+          ) : (
+            <p>
+              {r.entries.reduce((a, b) => a + b.reps, 0)} reps · Today counts towards your week.
+            </p>
+          )}
+          <div className="legend">
+            <button
+              type="button"
+              disabled={!n}
+              onClick={() => apply({ ...r, entries: r.entries.slice(0, -1), until: 0 })}
+            >
+              Undo last set
+            </button>
+            <button type="button" onClick={() => (confirm ? save(null) : ask(true))}>
+              {confirm ? "Delete routine and sets" : "Reset routine"}
+            </button>
+          </div>
+          {confirm && (
+            <button type="button" onClick={() => ask(false)}>
+              Cancel reset
+            </button>
+          )}
+        </section>
+        <section>
+          <h2>Session order</h2>
+          {r.names.map((move, i) => (
+            <div key={move} className="move">
+              <strong>{move}</strong>
+              <span>
+                {Math.min(r.sets, Math.max(0, n - i * r.sets))}/{r.sets}
+              </span>
+            </div>
+          ))}
+          {n > 0 && (
+            <>
+              <h2>Set history</h2>
+              {r.entries.map((e, i) => (
+                <div className="move" key={String(i + 1) + e.name}>
+                  <span>
+                    {i + 1}. {e.name}
+                  </span>
+                  <strong>
+                    {e.reps} reps{e.kg > 0 ? ` · ${e.kg} kg` : ""}
+                  </strong>
+                </div>
+              ))}
+            </>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
+export default function RoutinePanel({
+  clock,
+  log,
+  save,
+}: {
+  clock: Date;
+  log: Log;
+  save: (r: Routine | null) => void;
+}) {
+  const cloud = useCloud();
+  const [profile] = useState(() => {
+    try {
+      return cloud
+        ? cloud.profile
+        : readProfile(JSON.parse(localStorage.getItem("saathset.profile.v1") ?? "null"));
+    } catch {
+      return null;
+    }
+  });
+  const r = today(log, clock).routine;
+  const count = weekOf(clock).filter(
+    (d) => dateKey(d) < dateKey(clock) && finished(log[dateKey(d)]),
+  ).length;
+  return (
+    <section className="routine">
+      <a href="#today">← Today</a>
+      {r ? (
+        <Active r={r} save={save} />
+      ) : (
+        <Builder profile={profile} count={count} save={save} />
+      )}
+    </section>
+  );
+}

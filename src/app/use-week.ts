@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { type Action, updateSession } from "../workout/session";
+import type { Routine } from "../workout/routine";
+import { type Action, initialSession, updateSession } from "../workout/session";
 import { dateKey, type Log, readLog, today } from "../workout/week";
 import { useCloud } from "./cloud";
 
@@ -36,7 +37,7 @@ export function useWeek() {
       window.removeEventListener("focus", tick);
     };
   }, [cloud]);
-  function dispatch(action: Action | "reset") {
+  function dispatch(action: Action | "reset" | { routine: Routine | null }) {
     const now = new Date();
     const day = dateKey(now);
     if (!clock || day !== dateKey(clock)) {
@@ -44,7 +45,12 @@ export function useWeek() {
       return;
     }
     const next = { ...current.current };
-    if (action === "reset") delete next[day];
+    const existing = today(next, now);
+    if (typeof action === "object" && "routine" in action)
+      next[day] = { ...existing, ...action };
+    else if (action === "reset" && existing.routine)
+      next[day] = { ...initialSession, routine: existing.routine };
+    else if (action === "reset") delete next[day];
     else next[day] = updateSession(today(next, now), action);
     current.current = next;
     setLog(next);

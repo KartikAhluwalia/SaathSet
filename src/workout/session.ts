@@ -1,3 +1,4 @@
+import type { Routine } from "./routine";
 export const setCount = 3;
 export const exercises = {
   bench: "Dumbbell bench press",
@@ -7,6 +8,7 @@ export const exercises = {
 type Press = keyof typeof exercises;
 
 export type Session = {
+  readonly routine?: Routine | null;
   readonly target?: number;
   readonly active: Press;
   readonly completed: readonly Press[];

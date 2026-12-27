@@ -64,7 +64,13 @@ export async function loadCloud(
     saveDay(workout_date: string, session?: Session) {
       if (session) {
         log[workout_date] = session;
-        const row = { user_id, workout_date, ...session, target: session.target ?? setCount };
+        const row = {
+          user_id,
+          workout_date,
+          ...session,
+          routine: session.routine ?? null,
+          target: session.target ?? setCount,
+        };
         queue.add(() => db.from("workout_sessions").upsert(row));
       } else {
         delete log[workout_date];

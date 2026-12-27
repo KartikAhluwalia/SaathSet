@@ -150,3 +150,19 @@ REST and skip when cloud controls are absent. They do not verify a live project.
    Pending edits are only held in memory. Guest data stays in the original browser.
    Only saved profiles persist backdrop choices across devices. We load the latest
    30 session dates. Neither voice recordings nor check-in text are saved to these tables.
+
+## Routines
+
+Apply the routines SQL migration before using cloud saves. Verify the output
+contains routine and jsonb. An older project with the two original tables
+only needs the second migration.
+
+1. In a guest press workout log one bench set. Go to Today and build a routine.
+2. Enter “20 minutes, push, dumbbells” and review the extracted fields. With no
+   API key, select the same settings manually. Start and log 8 reps with 12.5 kg.
+3. Skip rest and switch exercise. Reload. The log should retain the original
+   movement, weight and reps. Train should still show the original bench set.
+4. Reset only the routine. Create a three-minute bodyweight routine, log a set
+   and return to Today. Verify the day counts once. Undo and verify it reverses.
+5. Repeat with a test account. After Cloud · Saved, sign in on a second device
+   and check Resume routine. A different test account should have its own log.
