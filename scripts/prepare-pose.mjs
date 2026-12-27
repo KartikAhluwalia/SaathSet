@@ -15,8 +15,24 @@ if(!existsSync(path)||!valid(readFileSync(path))){
  if(!valid(file))throw Error("Unexpected pose model checksum");
  writeFileSync(path,file);
 }
-for(const file of ["vision_wasm_internal.js","vision_wasm_internal.wasm"]){
- copyFileSync(join(dir,"wasm",file),join(output,file));
+const wasm = "vision_wasm_internal.wasm";
+copyFileSync(join(dir, "wasm", wasm), join(output, wasm));
+
+// MediaPipe writes this one startup notice to stderr. Next dev treats stderr
+// as a console error. Route it locally without changing the browser console.
+const loader = "vision_wasm_internal.js";
+const source = readFileSync(join(dir, "wasm", loader), "utf8");
+const stderr = "err(UTF8ArrayToString(tty.output));";
+if (!source.includes(stderr)) {
+  console.warn("MediaPipe loader changed. Keeping its original logging.");
 }
+const fixed = source.replaceAll(stderr, `// Modified by SaathSet to classify the XNNPACK startup notice.
+        const message = UTF8ArrayToString(tty.output);
+        if (message.trim() === "INFO: Created TensorFlow Lite XNNPACK delegate for CPU.") {
+          console.info(message);
+        } else {
+          err(message);
+        }`);
+writeFileSync(join(output, loader), fixed);
 for(const file of ["LICENSE","NOTICE"])copyFileSync(join(dir,file),join(output,file));
 console.log("Pose model verified and runtime copied.");

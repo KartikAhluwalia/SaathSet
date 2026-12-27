@@ -20,6 +20,7 @@ test("permission denial keeps manual training available", async ({ page }) => {
 });
 async function camera(page: Page) {
   await page.addInitScript(() => {
+    const active = new Set<MediaStreamTrack>();
     Object.defineProperty(navigator, "mediaDevices", {
       value: {
         getUserMedia: async () => {
@@ -30,11 +31,14 @@ async function camera(page: Page) {
           const stream = c.captureStream(12);
           const track = stream.getVideoTracks()[0];
           if (track) {
+            active.add(track);
+            document.body.dataset.streams = String(active.size);
             const stop = track.stop.bind(track);
             track.stop = () => {
               stop();
               clearInterval(id);
-              document.body.dataset.stopped = "yes";
+              active.delete(track);
+              document.body.dataset.streams = String(active.size);
             };
           }
           return stream;
@@ -45,17 +49,26 @@ async function camera(page: Page) {
 }
 test("local model starts and releases the camera", async ({ page }) => {
   await camera(page);
+  const startupErrors: string[] = [];
+  page.on("console", (message) => {
+    if (
+      message.type() === "error" &&
+      message.text().includes("Created TensorFlow Lite XNNPACK delegate")
+    )
+      startupErrors.push(message.text());
+  });
   await page.goto("/#form");
   const exercise = page.getByLabel("Exercise", { exact: true });
   await exercise.selectOption("curl");
   await page.getByText("Start camera").click();
   await expect(page.getByText("Move into view")).toBeVisible({ timeout: 20000 });
+  expect(startupErrors).toEqual([]);
   await exercise.selectOption("squat");
   await expect(page.getByRole("heading", { name: "Squats" })).toBeVisible();
   await expect(page.getByText(/Can’t see one full leg/)).toBeVisible();
-  await expect(page.locator("body")).not.toHaveAttribute("data-stopped", "yes");
+  await expect(page.locator("body")).toHaveAttribute("data-streams", "1");
   await page.getByText("Stop camera").click();
-  await expect(page.locator("body")).toHaveAttribute("data-stopped", "yes");
+  await expect(page.locator("body")).toHaveAttribute("data-streams", "0");
 });
 test("cancelling a squat camera keeps manual input and releases the stream", async ({
   page,
@@ -68,7 +81,7 @@ test("cancelling a squat camera keeps manual input and releases the stream", asy
   await page.getByText("Train with camera").click();
   await expect(page.getByText(/Can’t see one full leg/)).toBeVisible({ timeout: 20000 });
   await page.getByText("Cancel camera").click();
-  await expect(page.locator("body")).toHaveAttribute("data-stopped", "yes");
+  await expect(page.locator("body")).toHaveAttribute("data-streams", "0");
   await expect(page.getByLabel("Reps", { exact: true })).toHaveValue("5");
   await expect(page.getByText("Undo last set")).toBeDisabled();
   await expect(page.getByText("Skip rest")).toHaveCount(0);

@@ -1887,7 +1887,13 @@ var TTY = {
   default_tty1_ops: {
     put_char(tty, val) {
       if (val === null || val === 10) {
-        err(UTF8ArrayToString(tty.output));
+        // Modified by SaathSet to classify the XNNPACK startup notice.
+        const message = UTF8ArrayToString(tty.output);
+        if (message.trim() === "INFO: Created TensorFlow Lite XNNPACK delegate for CPU.") {
+          console.info(message);
+        } else {
+          err(message);
+        }
         tty.output = [];
       } else {
         if (val != 0) tty.output.push(val);
@@ -1895,7 +1901,13 @@ var TTY = {
     },
     fsync(tty) {
       if (tty.output?.length > 0) {
-        err(UTF8ArrayToString(tty.output));
+        // Modified by SaathSet to classify the XNNPACK startup notice.
+        const message = UTF8ArrayToString(tty.output);
+        if (message.trim() === "INFO: Created TensorFlow Lite XNNPACK delegate for CPU.") {
+          console.info(message);
+        } else {
+          err(message);
+        }
         tty.output = [];
       }
     }
