@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { schedule } from "../../../workout/schedule";
 import { GET as calendar } from "./calendar/route";
-import { GET, POST } from "./route";
+import { GET, OPTIONS, POST } from "./route";
 
 const plan = {
   monday: "2026-12-28",
@@ -31,7 +31,7 @@ it("negotiates a stateless connector and discovers the tool", async () => {
   expect((await (await rpc("tools/list")).json()).result.tools[0].name).toBe(
     "plan_saathset_week",
   );
-  expect(GET().status).toBe(405);
+  expect(GET(new Request("https://saathset.vercel.app/api/cowork")).status).toBe(405);
 });
 it("plans across New Year and exports floating local calendar events", async () => {
   const r = await (
@@ -64,4 +64,43 @@ it("handles an appointment ending after midnight", () => {
   expect(schedule({ ...plan, available: ["Sun"], sessions: 1, time: "23:50" })?.[0]?.end).toBe(
     "2027-01-04T00:20",
   );
+});
+it("permits Indus preflight, discovery and initialization notifications", async () => {
+  const origin = "https://indus.sarvam.ai";
+  const pre = OPTIONS(
+    new Request("https://saathset.vercel.app/api/cowork", {
+      method: "OPTIONS",
+      headers: {
+        origin,
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "content-type,mcp-protocol-version",
+      },
+    }),
+  );
+  expect(pre.status).toBe(204);
+  expect(pre.headers.get("Access-Control-Allow-Headers")).toMatch(/MCP-Protocol-Version/i);
+  expect(pre.headers.get("Access-Control-Allow-Methods")).toContain("POST");
+  for (const res of [
+    pre,
+    await rpc("initialize"),
+    await rpc("tools/list"),
+    await rpc("notifications/initialized", {}, origin, null),
+  ]) {
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBe(origin);
+  }
+});
+it("keeps other origins out of preflight and accepts server clients", async () => {
+  const url = "https://saathset.vercel.app/api/cowork";
+  const denied = OPTIONS(new Request(url, { headers: { origin: "https://other.example" } }));
+  expect(denied.status).toBe(403);
+  expect(denied.headers.has("Access-Control-Allow-Origin")).toBe(false);
+  const result = await POST(
+    new Request(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: 1, jsonrpc: "2.0", method: "tools/list" }),
+    }),
+  );
+  expect(result.status).toBe(200);
+  expect(result.headers.has("Access-Control-Allow-Origin")).toBe(false);
 });

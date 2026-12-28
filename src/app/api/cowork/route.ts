@@ -14,13 +14,49 @@ const tool = {
     openWorldHint: false,
   },
 };
-export function GET() {
-  return new Response(null, { status: 405, headers: { Allow: "POST" } });
+const indus = "https://indus.sarvam.ai";
+function allowed(req: Request) {
+  const origin = req.headers.get("origin");
+  return origin === null || origin === indus || origin === new URL(req.url).origin;
+}
+function respond(req: Request, res: Response) {
+  res.headers.set("Vary", "Origin");
+  res.headers.set("Cache-Control", "private, no-store");
+  if (req.headers.get("origin") === indus) {
+    res.headers.set("Access-Control-Allow-Origin", indus);
+    res.headers.set("Access-Control-Expose-Headers", "Mcp-Session-Id, MCP-Protocol-Version");
+  }
+  console.info("[cowork]", req.method, res.status);
+  return res;
+}
+export function OPTIONS(req: Request) {
+  if (!allowed(req)) return respond(req, new Response(null, { status: 403 }));
+  return respond(
+    req,
+    new Response(null, {
+      status: 204,
+      headers: {
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        "Access-Control-Allow-Headers":
+          "Content-Type, Accept, MCP-Protocol-Version, Mcp-Session-Id, Last-Event-ID, MCP-Method, MCP-Name",
+        "Access-Control-Max-Age": "600",
+      },
+    }),
+  );
+}
+export function GET(req: Request) {
+  return respond(
+    req,
+    new Response(null, {
+      status: allowed(req) ? 405 : 403,
+      headers: { Allow: "POST, OPTIONS" },
+    }),
+  );
 }
 export async function POST(req: Request) {
-  const origin = req.headers.get("origin");
-  if (origin && origin !== "https://indus.sarvam.ai" && origin !== new URL(req.url).origin)
-    return new Response(null, { status: 403 });
+  return respond(req, allowed(req) ? await handle(req) : new Response(null, { status: 403 }));
+}
+async function handle(req: Request) {
   if (!req.headers.get("content-type")?.toLowerCase().startsWith("application/json"))
     return new Response(null, { status: 415 });
   const reader = req.body?.getReader();
@@ -62,6 +98,15 @@ export async function POST(req: Request) {
     (id !== undefined && typeof id !== "string" && typeof id !== "number")
   )
     return error(-32600, "Invalid request");
+  // Only log fixed protocol labels, never prompts, identifiers or arguments.
+  console.info(
+    "[cowork]",
+    ["initialize", "notifications/initialized", "ping", "tools/list", "tools/call"].includes(
+      method,
+    )
+      ? method
+      : "other",
+  );
   if (id === undefined) return new Response(null, { status: 202 });
   switch (method) {
     case "initialize": {
