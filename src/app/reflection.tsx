@@ -11,8 +11,7 @@ export default function Reflection({ day }: { day: string }) {
   const cloud = useCloud();
   const [expanded, expand] = useState(false);
   const [date, select] = useState("");
-  if (!cloud) return null;
-  const storageKey = `saathset.reflection.v1.${cloud.journalOwner}.${date || day}`;
+  const storageKey = `saathset.reflection.v1.${cloud?.journalOwner ?? "guest"}.${date || day}`;
   return (
     <details className="extras" onToggle={(e) => expand(e.currentTarget.open)}>
       <summary>Training journal</summary>
@@ -33,7 +32,7 @@ export default function Reflection({ day }: { day: string }) {
     </details>
   );
 }
-function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud }) {
+function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud | null }) {
   const [note, edit] = useState(() => {
     try {
       return localStorage.getItem(storageKey) ?? "";
@@ -51,6 +50,7 @@ function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud }) {
     review,
     25,
     async (blob, signal) => {
+      if (!cloud) throw new Error("Sign in to dictate.");
       const data = await cloud.assist(blob, signal);
       if (!signal.aborted)
         say(
@@ -71,6 +71,7 @@ function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud }) {
     say(reason);
   }, []);
   useEffect(() => {
+    if (!cloud) return;
     const controller = new AbortController();
     fetch("/api/voice/config", { signal: controller.signal, cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
@@ -90,9 +91,9 @@ function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud }) {
       document.removeEventListener("visibilitychange", hide);
       leave();
     };
-  }, [end]);
+  }, [end, cloud]);
   async function start() {
-    if (!config || active.current || mic.phase !== "idle") return;
+    if (!cloud || !config || active.current || mic.phase !== "idle") return;
     const call: Call = {};
     active.current = call;
     mic.setMessage("");
@@ -173,8 +174,10 @@ function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud }) {
         />
       </label>
       <small>
-        Saved only in this browser for this account. Anyone with device access may see it. Save
-        before closing or changing dates.
+        {cloud
+          ? "Saved only in this browser for this account. Anyone with device access may see it."
+          : "Anyone using this browser as a guest can read these notes. They stay here when you sign in."}{" "}
+        Save before closing or changing dates.
       </small>
       <button type="button" disabled={!note.trim()} onClick={() => save(note.trim())}>
         Save reflection
@@ -187,76 +190,82 @@ function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud }) {
       >
         Delete entry
       </button>
-      <p>
-        Dictate sends audio to Sarvam when you finish or after 25 seconds. Cancel before then to
-        discard it.
-      </p>
-      {mic.phase === "idle" ? (
-        <button type="button" disabled={!!status || !!draft} onClick={mic.start}>
-          Dictate reflection
-        </button>
+      {!cloud ? (
+        <p>Sign in to dictate a reflection or talk to the coach.</p>
       ) : (
         <>
-          {mic.recording && (
-            <button type="button" onClick={mic.send}>
-              Finish dictation
-            </button>
-          )}
-          <button type="button" onClick={mic.cancel}>
-            Cancel dictation
-          </button>
-          <small>
-            {mic.phase === "sending"
-              ? "Preparing draft…"
-              : mic.recording
-                ? "Recording…"
-                : "Waiting for microphone…"}
-          </small>
-        </>
-      )}
-      {draft && (
-        <>
-          <label>
-            Dictation draft
-            <textarea value={draft} onChange={(e) => review(e.target.value)} />
-          </label>
-          <button
-            type="button"
-            disabled={!draft.trim() || tooLong}
-            onClick={() => {
-              edit([note, draft.trim()].filter(Boolean).join("\n"));
-              review("");
-              say("Added. Save your reflection to keep it.");
-            }}
-          >
-            Add to reflection
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              review("");
-              say("");
-            }}
-          >
-            Discard draft
-          </button>
-          {tooLong && <small>Shorten the combined entry to 1,200 characters.</small>}
-        </>
-      )}
-      {config && (
-        <>
           <p>
-            Talk through your workout with a Sarvam voice agent. Calls stream audio to Sarvam
-            and may be recorded. Your written note stays here.
+            Dictate sends audio to Sarvam when you finish or after 25 seconds. Cancel before
+            then to discard it.
           </p>
-          {status ? (
-            <button type="button" onClick={() => end("Call ended.")}>
-              End call
+          {mic.phase === "idle" ? (
+            <button type="button" disabled={!!status || !!draft} onClick={mic.start}>
+              Dictate reflection
             </button>
           ) : (
-            <button type="button" disabled={mic.phase !== "idle"} onClick={start}>
-              Talk to coach · 2 min
-            </button>
+            <>
+              {mic.recording && (
+                <button type="button" onClick={mic.send}>
+                  Finish dictation
+                </button>
+              )}
+              <button type="button" onClick={mic.cancel}>
+                Cancel dictation
+              </button>
+              <small>
+                {mic.phase === "sending"
+                  ? "Preparing draft…"
+                  : mic.recording
+                    ? "Recording…"
+                    : "Waiting for microphone…"}
+              </small>
+            </>
+          )}
+          {draft && (
+            <>
+              <label>
+                Dictation draft
+                <textarea value={draft} onChange={(e) => review(e.target.value)} />
+              </label>
+              <button
+                type="button"
+                disabled={!draft.trim() || tooLong}
+                onClick={() => {
+                  edit([note, draft.trim()].filter(Boolean).join("\n"));
+                  review("");
+                  say("Added. Save your reflection to keep it.");
+                }}
+              >
+                Add to reflection
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  review("");
+                  say("");
+                }}
+              >
+                Discard draft
+              </button>
+              {tooLong && <small>Shorten the combined entry to 1,200 characters.</small>}
+            </>
+          )}
+          {config && (
+            <>
+              <p>
+                Talk through your workout with a Sarvam voice agent. Calls stream audio to
+                Sarvam and may be recorded. Your written note stays here.
+              </p>
+              {status ? (
+                <button type="button" onClick={() => end("Call ended.")}>
+                  End call
+                </button>
+              ) : (
+                <button type="button" disabled={mic.phase !== "idle"} onClick={start}>
+                  Talk to coach · 2 min
+                </button>
+              )}
+            </>
           )}
         </>
       )}

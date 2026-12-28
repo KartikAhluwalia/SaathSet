@@ -48,6 +48,9 @@ test("dictation stays editable and a failed call leaves the journal available", 
   await expect(page.getByText("Start workout")).toBeVisible();
   const login = page.getByText("Sign in", { exact: true });
   test.skip(!(await login.isVisible()), "Cloud config absent");
+  await page.getByText("Training journal").click();
+  await page.getByRole("textbox", { name: "Reflection", exact: true }).fill("Guest only");
+  await page.getByText("Save reflection").click();
   await login.click();
   const form = page.getByRole("dialog");
   await form.getByLabel("Email").fill("tester@example.com");
@@ -79,4 +82,33 @@ test("dictation stays editable and a failed call leaves the journal available", 
   await expect(page.getByText(/Coach unavailable|Call ended/)).toBeVisible();
   expect(calls).toBe(1);
   await expect(note).toHaveValue("Seven squats.");
+});
+
+test("guest reflections survive reload, can be deleted and make no voice requests", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (r) => {
+    if (/\/api\/(assist|voice)/.test(r.url())) requests.push(r.url());
+  });
+  await page.goto("/");
+  const journal = page.getByText("Training journal", { exact: true });
+  await journal.click();
+  const note = page.getByRole("textbox", { name: "Reflection", exact: true });
+  await expect(page.getByText(/Anyone using this browser as a guest/)).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Dictate reflection|Talk to coach/ }),
+  ).toHaveCount(0);
+  await note.fill("Guest workout");
+  await page.getByText("Save reflection").click();
+  await page.reload();
+  await journal.click();
+  await expect(note).toHaveValue("Guest workout");
+  page.once("dialog", (d) => d.accept());
+  await page.getByText("Delete entry").click();
+  await expect(note).toHaveValue("");
+  await page.reload();
+  await journal.click();
+  await expect(note).toHaveValue("");
+  expect(requests).toEqual([]);
 });

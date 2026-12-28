@@ -13,6 +13,10 @@ per account per clock hour, including other note actions). Configure usage limit
 in the provider workspace before opening live calls to the public. The browser
 timer is a convenience, not a billing safeguard.
 
+## Guest journal
+
+Guests can write, save and delete dated entries on Today. All guests in the same browser profile share these notes. Signing in opens a separate journal and does not import guest notes. Dictation and calls require sign-in.
+
 ## Dictate
 
 Use the existing server-side SARVAM_API_KEY with Dictate access.
