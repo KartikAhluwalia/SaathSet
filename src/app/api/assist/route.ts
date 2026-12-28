@@ -16,10 +16,11 @@ export async function POST(req: Request) {
   if (!auth?.startsWith("Bearer ")) return fail(401);
   if (!key || !url || !pub) return fail(503);
   const mime = req.headers.get("content-type")?.split(";")[0];
+  const audioType = mime?.match(/^audio\/(webm|mp4|ogg)$/)?.[1];
   const pdf = mime === "application/pdf";
   const sheet = pdf || mime === "image/jpeg" || mime === "image/png";
   const size = Number(req.headers.get("content-length"));
-  if (!size || size > (sheet ? 3000000 : 4096)) return fail(413);
+  if (!size || size > (sheet ? 3000000 : audioType ? 1000000 : 4096)) return fail(413);
   const db = createClient(url, pub, {
     global: { headers: { Authorization: auth } },
     auth: { persistSession: false, autoRefreshToken: false },
@@ -34,6 +35,7 @@ export async function POST(req: Request) {
         ...(!form && data ? { "Content-Type": "application/json" } : {}),
       },
       body: form ? data : JSON.stringify(data),
+      redirect: "error",
       signal,
       cache: "no-store",
     });
@@ -46,6 +48,21 @@ export async function POST(req: Request) {
     });
     if (error) return fail(403);
     if (allowed !== true) return fail(429);
+    if (audioType) {
+      const clip = await req.blob();
+      if (clip.size !== size) return fail(400);
+      const form = new FormData();
+      form.set("file", clip, `reflection.${audioType}`);
+      form.set("language_code", "auto");
+      form.set(
+        "vocabulary",
+        JSON.stringify([{ word: "SaathSet", description: "Workout journal app" }]),
+      );
+      const out = await call("/v2/dictate", form);
+      const raw = out.degraded ? out.transcript : out.text;
+      if (typeof raw !== "string" || !raw.trim() || raw.length > 1200) return fail(422);
+      return result({ text: raw.trim(), degraded: !!out.degraded });
+    }
     if (sheet) {
       const file = await req.blob();
       const bytes = new Uint8Array(await file.slice(0, 5).arrayBuffer());

@@ -5,6 +5,7 @@ import { setOffset } from "../workout/routine";
 import { exercises, setCount } from "../workout/session";
 import { dateKey, finished, type Log, today, weekOf } from "../workout/week";
 import Profile from "./profile";
+import Reflection from "./reflection";
 import Sunrise from "./sunrise";
 
 function ignore() {}
@@ -130,6 +131,7 @@ export default function Dashboard({
             : "Build a routine"}{" "}
           <ArrowUpRight size={18} />
         </a>
+        <Reflection day={dateKey(clock)} />
         <Profile
           onProfile={setProfile}
           language={profile?.language ?? "en-IN"}

@@ -1,0 +1,266 @@
+import type { ConversationAgent } from "@sarvam/voice-agents-sdk/browser";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { type Cloud, useCloud } from "./cloud";
+import { useRecorder } from "./use-recorder";
+import "./extras.css";
+
+type AgentConfig = { org_id: string; workspace_id: string; app_id: string };
+type Call = { agent?: ConversationAgent; timer?: number };
+
+export default function Reflection({ day }: { day: string }) {
+  const cloud = useCloud();
+  const [expanded, expand] = useState(false);
+  const [date, select] = useState("");
+  if (!cloud) return null;
+  const storageKey = `saathset.reflection.v1.${cloud.journalOwner}.${date || day}`;
+  return (
+    <details className="extras" onToggle={(e) => expand(e.currentTarget.open)}>
+      <summary>Training journal</summary>
+      {expanded && (
+        <>
+          <label>
+            Journal date
+            <input
+              type="date"
+              value={date || day}
+              max={day}
+              onChange={(e) => select(e.target.value)}
+            />
+          </label>
+          <Journal key={storageKey} storageKey={storageKey} cloud={cloud} />
+        </>
+      )}
+    </details>
+  );
+}
+function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud }) {
+  const [note, edit] = useState(() => {
+    try {
+      return localStorage.getItem(storageKey) ?? "";
+    } catch {
+      return "";
+    }
+  });
+  const [draft, review] = useState("");
+  const [message, say] = useState("");
+  const [config, configure] = useState<AgentConfig | null>(null);
+  const active = useRef<Call | null>(null);
+  const [status, show] = useState("");
+  const mic = useRecorder(
+    () => say(""),
+    review,
+    25,
+    async (blob, signal) => {
+      const data = await cloud.assist(blob, signal);
+      if (!signal.aborted)
+        say(
+          data.degraded
+            ? "Raw transcript only. Check the wording."
+            : "Check this draft before adding it.",
+        );
+      return data.text;
+    },
+  );
+  const end = useCallback((reason: string) => {
+    const call = active.current;
+    if (!call) return;
+    active.current = null;
+    window.clearTimeout(call.timer);
+    void call.agent?.stop().catch(() => {});
+    show("");
+    say(reason);
+  }, []);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/voice/config", { signal: controller.signal, cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!controller.signal.aborted) configure(data);
+      })
+      .catch(() => {});
+    const leave = () => end("Call ended.");
+    const hide = () => {
+      if (document.hidden) leave();
+    };
+    window.addEventListener("pagehide", leave);
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      controller.abort();
+      window.removeEventListener("pagehide", leave);
+      document.removeEventListener("visibilitychange", hide);
+      leave();
+    };
+  }, [end]);
+  async function start() {
+    if (!config || active.current || mic.phase !== "idle") return;
+    const call: Call = {};
+    active.current = call;
+    mic.setMessage("");
+    say("");
+    show("Connecting…");
+    call.timer = window.setTimeout(() => end("Two-minute call ended."), 120000);
+    const failed = "Coach unavailable. Check microphone access or try later.";
+    try {
+      const [sdk, Authorization] = await Promise.all([
+        import("@sarvam/voice-agents-sdk/browser"),
+        cloud.authorization(),
+      ]);
+      if (active.current !== call) return;
+      const audio = new sdk.BrowserAudioInterface();
+      const begin = audio.start.bind(audio);
+      audio.start = async (input) => {
+        if (active.current !== call) return;
+        try {
+          await begin(input);
+        } finally {
+          if (active.current !== call) await audio.stop();
+        }
+      };
+      const agent = new sdk.ConversationAgent({
+        apiKey: "",
+        baseUrl: `${location.origin}/api/voice/`,
+        customHeaders: { Authorization },
+        audioInterface: audio,
+        config: {
+          ...config,
+          interaction_type: sdk.InteractionType.CALL,
+          user_identifier: crypto.randomUUID(),
+          user_identifier_type: "custom",
+          input_sample_rate: 16000,
+          output_sample_rate: 16000,
+        },
+        stateCallback: (state) => {
+          if (active.current !== call) return;
+          if (state === "error") end(failed);
+          else if (state === "listening" || state === "speaking")
+            show(state === "listening" ? "Listening…" : "Coach speaking…");
+        },
+        endCallback: async () => {
+          if (active.current === call) end("Call ended.");
+        },
+      });
+      call.agent = agent;
+      await agent.start();
+      if (active.current !== call) await agent.stop();
+    } catch {
+      if (active.current === call) end(failed);
+    }
+  }
+  function save(value: string) {
+    mic.setMessage("");
+    try {
+      if (value) localStorage.setItem(storageKey, value);
+      else localStorage.removeItem(storageKey);
+      edit(value);
+      say(value ? "Saved on this browser." : "Entry removed.");
+    } catch {
+      say("Couldn’t save here. Copy your note before leaving.");
+    }
+  }
+  const tooLong = note.length + draft.length + Number(!!note) > 1200;
+  return (
+    <>
+      <label>
+        Reflection
+        <textarea
+          value={note}
+          maxLength={1200}
+          placeholder="What would you repeat or change next time?"
+          onChange={(e) => {
+            edit(e.target.value);
+            say("");
+          }}
+        />
+      </label>
+      <small>
+        Saved only in this browser for this account. Anyone with device access may see it. Save
+        before closing or changing dates.
+      </small>
+      <button type="button" disabled={!note.trim()} onClick={() => save(note.trim())}>
+        Save reflection
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          if (window.confirm("Delete this reflection from this browser?")) save("");
+        }}
+      >
+        Delete entry
+      </button>
+      <p>
+        Dictate sends audio to Sarvam when you finish or after 25 seconds. Cancel before then to
+        discard it.
+      </p>
+      {mic.phase === "idle" ? (
+        <button type="button" disabled={!!status || !!draft} onClick={mic.start}>
+          Dictate reflection
+        </button>
+      ) : (
+        <>
+          {mic.recording && (
+            <button type="button" onClick={mic.send}>
+              Finish dictation
+            </button>
+          )}
+          <button type="button" onClick={mic.cancel}>
+            Cancel dictation
+          </button>
+          <small>
+            {mic.phase === "sending"
+              ? "Preparing draft…"
+              : mic.recording
+                ? "Recording…"
+                : "Waiting for microphone…"}
+          </small>
+        </>
+      )}
+      {draft && (
+        <>
+          <label>
+            Dictation draft
+            <textarea value={draft} onChange={(e) => review(e.target.value)} />
+          </label>
+          <button
+            type="button"
+            disabled={!draft.trim() || tooLong}
+            onClick={() => {
+              edit([note, draft.trim()].filter(Boolean).join("\n"));
+              review("");
+              say("Added. Save your reflection to keep it.");
+            }}
+          >
+            Add to reflection
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              review("");
+              say("");
+            }}
+          >
+            Discard draft
+          </button>
+          {tooLong && <small>Shorten the combined entry to 1,200 characters.</small>}
+        </>
+      )}
+      {config && (
+        <>
+          <p>
+            Talk through your workout with a Sarvam voice agent. Calls stream audio to Sarvam
+            and may be recorded. Your written note stays here.
+          </p>
+          {status ? (
+            <button type="button" onClick={() => end("Call ended.")}>
+              End call
+            </button>
+          ) : (
+            <button type="button" disabled={mic.phase !== "idle"} onClick={start}>
+              Talk to coach · 2 min
+            </button>
+          )}
+        </>
+      )}
+      <div role="status">{status || mic.message || message}</div>
+    </>
+  );
+}

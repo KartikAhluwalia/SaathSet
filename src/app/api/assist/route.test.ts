@@ -152,3 +152,31 @@ it("extracts only workout fields and flags incomplete PDFs", async () => {
     rows: [{ name: "Push-up", source: "Push-ups", sets: "2", reps: "8" }],
   });
 });
+function reflection() {
+  return new Request("http://local", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer mock",
+      "content-type": "audio/webm",
+      "content-length": "4",
+    },
+    body: "test",
+  });
+}
+it("dictates a journal clip only after the account quota check", async () => {
+  const f = mock(true, { text: "Eight squats.", transcript: "um eight squats" });
+  expect(await (await POST(reflection())).json()).toEqual({
+    text: "Eight squats.",
+    degraded: false,
+  });
+  expect(f).toHaveBeenCalledWith(
+    "https://api.sarvam.ai/v2/dictate",
+    expect.objectContaining({ body: expect.any(FormData) }),
+  );
+});
+it("marks degraded dictation and rejects silence", async () => {
+  mock(true, { degraded: true, transcript: "Eight." });
+  expect(await (await POST(reflection())).json()).toEqual({ text: "Eight.", degraded: true });
+  mock(true, { text: "" });
+  expect((await POST(reflection())).status).toBe(422);
+});

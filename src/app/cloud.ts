@@ -84,13 +84,19 @@ export async function loadCloud(
     note(pair: string, message?: string) {
       return db.rpc("family_note", { pair, message: message ?? null });
     },
-    async assist(body: Blob | Record<string, string>) {
+    journalOwner: user_id,
+    async authorization() {
       const session = await db.auth.getSession();
       const token = session.data.session?.access_token;
       if (!token) throw Error();
+      return `Bearer ${token}`;
+    },
+    async assist(body: Blob | Record<string, string>, signal?: AbortSignal) {
+      const authorization = await store.authorization();
       const res = await fetch("/api/assist", {
+        signal,
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { Authorization: authorization },
         body: body instanceof Blob ? body : JSON.stringify(body),
       });
       if (!res.ok)

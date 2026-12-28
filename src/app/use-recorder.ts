@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-export function useRecorder(quiet: () => void, receive: (text: string) => void, seconds = 5) {
+export function useRecorder(
+  quiet: () => void,
+  receive: (text: string) => void,
+  seconds = 5,
+  processClip?: (clip: Blob, signal: AbortSignal) => Promise<string>,
+) {
   const [phase, setPhase] = useState<"idle" | "asking" | "recording" | "sending">("idle");
   const [message, setMessage] = useState("");
   const pending = useRef<AbortController | null>(null);
@@ -10,6 +15,11 @@ export function useRecorder(quiet: () => void, receive: (text: string) => void, 
     if (signal.aborted) return;
     setPhase("sending");
     try {
+      if (processClip) {
+        const text = await processClip(blob, signal);
+        if (!signal.aborted) receive(text);
+        return;
+      }
       const response = await fetch("/api/command", { method: "POST", body: blob, signal });
       if (!response.ok) {
         setMessage(
@@ -22,8 +32,13 @@ export function useRecorder(quiet: () => void, receive: (text: string) => void, 
       const { transcript } = await response.json();
       if (signal.aborted) return;
       receive(transcript);
-    } catch {
-      if (!signal.aborted) setMessage("Couldn’t hear that. Try again or use the buttons.");
+    } catch (error) {
+      if (!signal.aborted)
+        setMessage(
+          processClip && error instanceof Error
+            ? error.message || "Dictation unavailable. Type instead."
+            : "Couldn’t hear that. Try again or use the buttons.",
+        );
     } finally {
       if (!signal.aborted) setPhase("idle");
     }
