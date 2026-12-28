@@ -14,6 +14,7 @@ test("guest meal persists, then can be removed", async ({ page }) => {
 });
 test("signed-in recipe needs review and separate sharing", async ({ page }) => {
   let shared = false;
+  let connections = 0;
   await page.route("**/auth/v1/**", (r) =>
     r.fulfill({
       json: {
@@ -28,8 +29,11 @@ test("signed-in recipe needs review and separate sharing", async ({ page }) => {
   await page.route("**/api/assist", (r) => r.fulfill({ json: { card: "Dahi\n1. Whisk" } }));
   await page.route("**/rest/v1/**", (r) => {
     const url = r.request().url();
-    if (url.includes("rpc/family_action"))
+    if (url.includes("rpc/family_action")) {
+      connections++;
+      if (connections === 1) return r.fulfill({ status: 503, json: { message: "offline" } });
       return r.fulfill({ json: { members: [{ id: "pair", name: "Maa" }] } });
+    }
     if (url.includes("rpc/kitchen_share")) {
       shared = r.request().postDataJSON().action_name === "share";
       return r.fulfill({ json: { mine: shared ? "Dahi · mint" : null, theirs: null } });
@@ -54,7 +58,12 @@ test("signed-in recipe needs review and separate sharing", async ({ page }) => {
   await form.getByLabel("Password").fill("test-only-password");
   await form.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByText("Cloud · Saved")).toBeVisible();
+  await expect(page.getByLabel("Welcome to SaathSet")).toHaveCount(0);
   await page.getByRole("link", { name: "Meals" }).click();
+  await expect(page.getByText("Connect a family member")).toHaveCount(0);
+  await page.getByText("Retry connections").click();
+  await expect(page.getByText("Recipes with Maa")).toBeVisible();
+  expect(connections).toBe(2);
   await page.getByText("Family recipe", { exact: true }).click();
   await page.getByLabel("How do you make it?").fill("Whisk curd");
   await page.getByText("Format recipe").click();

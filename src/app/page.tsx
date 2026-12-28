@@ -1,6 +1,15 @@
 "use client";
 
-import { ArrowLeftRight, Check, Dumbbell, House, Undo2, Users, Utensils } from "lucide-react";
+import {
+  ArrowLeftRight,
+  ArrowUpRight,
+  Check,
+  Dumbbell,
+  House,
+  Undo2,
+  Users,
+  Utensils,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { exercises, setCount } from "../workout/session";
 import { dateKey, today } from "../workout/week";
@@ -13,6 +22,7 @@ import FormCoach from "./form-coach";
 import Kitchen from "./kitchen";
 import RoutinePanel from "./routine-panel";
 import Sunrise from "./sunrise";
+import ThemePicker from "./theme-picker";
 import { useWeek } from "./use-week";
 
 const numeral = (number: number) => String(number).padStart(2, "0");
@@ -57,7 +67,8 @@ function Workout() {
   const [checkIn, setCheckIn] = useState(false);
   const [reset, setReset] = useState(false);
   useEffect(() => {
-    function change() {
+    function change(event?: HashChangeEvent) {
+      if (event) document.querySelector("main")?.focus({ preventScroll: true });
       setCamera(location.hash === "#form");
       setMeals(location.hash === "#meals");
       setFamily(/^#family(=|$)/.test(location.hash) ? location.hash : "");
@@ -87,27 +98,30 @@ function Workout() {
   const onBench = active === "bench";
   const current = Math.min(completed.length + 1, target);
   return (
-    <main>
+    <main tabIndex={-1}>
       <header>
         <Wordmark />
-        {train ? (
-          <div className="tally" aria-live="polite" aria-atomic="true">
-            {completed.length} / {target} {target === 1 ? "set" : "sets"}
-            <div aria-hidden="true">
-              {sets.map((n) => (
-                <i key={n} className={n <= completed.length ? "filled" : ""} />
-              ))}
+        <div className="header-actions">
+          {train ? (
+            <div className="tally" aria-live="polite" aria-atomic="true">
+              {completed.length} / {target} {target === 1 ? "set" : "sets"}
+              <div aria-hidden="true">
+                {sets.map((n) => (
+                  <i key={n} className={n <= completed.length ? "filled" : ""} />
+                ))}
+              </div>
             </div>
-          </div>
-        ) : (
-          <span className="dateline">
-            {clock.toLocaleDateString("en-IN", {
-              weekday: "short",
-              day: "numeric",
-              month: "short",
-            })}
-          </span>
-        )}
+          ) : (
+            <span className="dateline">
+              {clock.toLocaleDateString("en-IN", {
+                weekday: "short",
+                day: "numeric",
+                month: "short",
+              })}
+            </span>
+          )}
+          <ThemePicker />
+        </div>
       </header>
       {temporary && (
         <p role="alert">Storage unavailable. This workout may disappear on refresh.</p>
@@ -130,6 +144,7 @@ function Workout() {
           clock={clock}
           log={log}
           checkIn={() => {
+            document.querySelector("main")?.focus({ preventScroll: true });
             setTrain(true);
             setCheckIn(true);
             history.pushState(null, "", "#train");
@@ -170,7 +185,7 @@ function Workout() {
               )}
             </div>
             <a className="routine-link" href="#form">
-              Camera rep counter ↗
+              Camera rep counter <ArrowUpRight size={18} />
             </a>
             <section className="history">
               <div className="legend">
@@ -189,7 +204,11 @@ function Workout() {
                   const recorded = completed[n - 1];
                   const next = !done && n === current;
                   return (
-                    <li key={n} className={next ? "next" : ""}>
+                    <li
+                      key={n}
+                      className={next ? "next" : recorded ? "recorded" : ""}
+                      aria-current={next ? "step" : undefined}
+                    >
                       <span className="ordinal">{numeral(n)}</span>
                       {recorded || next ? (
                         <span>{exercises[recorded ?? active]}</span>
@@ -245,7 +264,7 @@ function Workout() {
           <House size={20} />
           Today
         </a>
-        <a href="#train" aria-current={train || camera ? "page" : undefined}>
+        <a href="#train" aria-current={train || camera || routine ? "page" : undefined}>
           <Dumbbell size={20} />
           Train
         </a>

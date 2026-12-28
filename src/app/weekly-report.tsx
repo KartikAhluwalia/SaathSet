@@ -63,6 +63,8 @@ function paint(canvas: HTMLCanvasElement, week: Week) {
 type Job = { id: string; ticket: string };
 function Studio({ cloud, week }: { cloud: Cloud; week: Week }) {
   const [lang, language] = useState("hi-IN");
+  const [accessFailed, setAccessFailed] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [enabled, allow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [job, save] = useState<Job | null>(null);
@@ -86,7 +88,9 @@ function Studio({ cloud, week }: { cloud: Cloud; week: Week }) {
           save(JSON.parse(sessionStorage.getItem(storage) ?? "null"));
         } catch {}
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) setAccessFailed(true);
+      });
     return () => {
       active = false;
     };
@@ -97,6 +101,7 @@ function Studio({ cloud, week }: { cloud: Cloud; week: Week }) {
       timer = 0,
       tries = 0;
     async function poll() {
+      setChecking(true);
       try {
         const result = await request(cloud, {
           id: job?.id,
@@ -119,7 +124,10 @@ function Studio({ cloud, week }: { cloud: Cloud; week: Week }) {
           return;
         }
       } catch {
-        if (!active) return;
+        if (active) say("Couldn’t check the dub. Try checking again later.");
+        return;
+      } finally {
+        if (active) setChecking(false);
       }
       say("Check again later. Checking is free.");
     }
@@ -151,6 +159,8 @@ function Studio({ cloud, week }: { cloud: Cloud; week: Week }) {
       setBusy(false);
     }
   }
+  if (accessFailed)
+    return <p role="alert">Couldn’t check audio recap access. Reopen the recap to retry.</p>;
   if (!enabled) return null;
   return (
     <section>
@@ -164,6 +174,7 @@ function Studio({ cloud, week }: { cloud: Cloud; week: Week }) {
         value={lang}
         disabled={busy}
         onChange={(e) => {
+          setChecking(false);
           language(e.target.value);
           save(null);
           listen("");
@@ -176,7 +187,7 @@ function Studio({ cloud, week }: { cloud: Cloud; week: Week }) {
         <option value="ta-IN">Tamil</option>
       </select>
       {job ? (
-        <button type="button" onClick={() => save({ ...job })}>
+        <button type="button" disabled={checking} onClick={() => save({ ...job })}>
           Check status
         </button>
       ) : (
@@ -261,7 +272,7 @@ export default function WeeklyReport({ clock, log }: { clock: Date; log: Log }) 
   const ref = useRef<HTMLDialogElement>(null);
   const [open, show] = useState(false);
   const [previous, change] = useState(false);
-  const week = report(clock, log, previous);
+  const week = open ? report(clock, log, previous) : null;
   return (
     <>
       <button
@@ -293,7 +304,7 @@ export default function WeeklyReport({ clock, log }: { clock: Date; log: Log }) 
             Close
           </button>
         </header>
-        {open && <Card key={`${week.start}:${week.sets}:${week.finishedDays}`} week={week} />}
+        {week && <Card key={`${week.start}:${week.sets}:${week.finishedDays}`} week={week} />}
       </dialog>
     </>
   );

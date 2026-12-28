@@ -154,7 +154,7 @@ export default function Planner({
           </button>
         ) : !plan ? (
           <button type="button" disabled={busy || !text.trim()} onClick={preview}>
-            {busy ? "Thinking…" : "Preview plan"}
+            {busy ? "Preparing your workout…" : "Preview plan"}
           </button>
         ) : (
           changed && (

@@ -1,3 +1,4 @@
+import { Mic, Sparkles, Square } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useCloud } from "./cloud";
 import { useRecorder } from "./use-recorder";
@@ -30,12 +31,19 @@ function Shared({ member, recipes }: { member: Member; recipes: Entry[] }) {
   const cloud = useCloud();
   const [id, pick] = useState("");
   const [view, set] = useState<{ mine: string | null; theirs: string | null }>();
-  const [busy, wait] = useState(false);
+  const [pending, wait] = useState("");
+  const busy = !!pending;
   const [notice, say] = useState("");
   const selected = recipes.find((x) => x.id === id);
   async function run(action: string) {
-    if (!cloud) return;
-    wait(true);
+    if (!cloud || busy) return;
+    wait(
+      action === "read"
+        ? "Loading recipes…"
+        : action === "share"
+          ? "Sharing recipe…"
+          : "Stopping sharing…",
+    );
     say("");
     try {
       const { data, error } = await cloud.recipe(member.id, action, selected?.id);
@@ -48,9 +56,9 @@ function Shared({ member, recipes }: { member: Member; recipes: Entry[] }) {
       if (action === "remove") say("Sharing stopped.");
     } catch {
       set(undefined);
-      say("Couldn’t load this connection. Reopen Meals and try again.");
+      say("Couldn’t confirm these recipes. Refresh recipes to check sharing.");
     } finally {
-      wait(false);
+      wait("");
     }
   }
   return (
@@ -84,21 +92,25 @@ function Shared({ member, recipes }: { member: Member; recipes: Entry[] }) {
               </button>
             </>
           )}
-          <label>
-            Choose a saved recipe
-            <select
-              value={selected?.id ?? ""}
-              onChange={(e) => pick(e.target.value)}
-              disabled={busy}
-            >
-              <option value="">Select recipe</option>
-              {recipes.map((r) => (
-                <option value={r.id} key={r.id}>
-                  {r.body.split("\n")[0]?.slice(0, 55)}
-                </option>
-              ))}
-            </select>
-          </label>
+          {!recipes.length ? (
+            <p>Save a family recipe to share it with {member.name}.</p>
+          ) : (
+            <label>
+              Choose a saved recipe
+              <select
+                value={selected?.id ?? ""}
+                onChange={(e) => pick(e.target.value)}
+                disabled={busy}
+              >
+                <option value="">Select recipe</option>
+                {recipes.map((r) => (
+                  <option value={r.id} key={r.id}>
+                    {r.body.split("\n")[0]?.slice(0, 55)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {selected && (
             <>
               <p>{selected.body}</p>
@@ -118,7 +130,7 @@ function Shared({ member, recipes }: { member: Member; recipes: Entry[] }) {
           )}
         </>
       )}
-      <div role="status">{busy ? "Updating…" : notice}</div>
+      <div role="status">{pending || notice}</div>
     </details>
   );
 }
@@ -128,12 +140,15 @@ export default function Kitchen() {
   const [draft, edit] = useState("");
   const [card, preview] = useState("");
   const [entries, set] = useState<Entry[]>([]);
-  const [members, family] = useState<Member[]>([]);
-  const [busy, wait] = useState(false);
+  const [members, family] = useState<Member[] | null>(null);
+  const [familyFailed, setFamilyFailed] = useState(false);
+  const [pending, wait] = useState("");
+  const busy = !!pending;
   const [notice, say] = useState("");
-  const [ready, enable] = useState(false);
+  const [history, setHistory] = useState<"loading" | "ready" | "failed">("loading");
+  const ready = history === "ready";
   const mic = useRecorder(
-    () => {},
+    () => say(""),
     (v) => {
       edit((prev) => [prev, v].filter(Boolean).join(" ").slice(0, 800));
       preview("");
@@ -143,6 +158,7 @@ export default function Kitchen() {
   );
   const locked = busy || mic.phase !== "idle";
   useEffect(() => {
+    if (history !== "loading") return;
     let active = true;
     async function load() {
       try {
@@ -164,41 +180,66 @@ export default function Kitchen() {
               ),
             );
         }
-        if (active) enable(true);
+        if (active) setHistory("ready");
       } catch {
-        if (active)
-          say("History unavailable. Check storage or the kitchen migration and reload.");
+        if (active) setHistory("failed");
       }
     }
     void load();
-    if (cloud)
-      void cloud.family("list").then(({ data }) => {
-        if (active) family(data?.members ?? []);
-      });
     return () => {
       active = false;
     };
-  }, [cloud]);
+  }, [cloud, history]);
+  useEffect(() => {
+    if (!cloud || familyFailed || members) return;
+    let active = true;
+    async function loadMembers() {
+      if (!cloud) return;
+      try {
+        const { data, error } = await cloud.family("list");
+        if (error || !Array.isArray(data?.members)) throw Error();
+        if (active) family(data.members);
+      } catch {
+        if (active) setFamilyFailed(true);
+      }
+    }
+    void loadMembers();
+    return () => {
+      active = false;
+    };
+  }, [cloud, familyFailed, members]);
   async function generate() {
-    if (!cloud) return;
+    if (!cloud || locked) return;
+    mic.setMessage("");
     say("");
-    wait(true);
+    wait(
+      {
+        meal: "Understanding your meal…",
+        recipe: "Formatting your recipe…",
+        pantry: "Suggesting a dish…",
+      }[mode],
+    );
     try {
       const data = await cloud.assist({ action: mode, text: draft });
+      if (typeof data.card !== "string" || !data.card.trim()) throw Error();
       preview(data.card);
       say("Review the draft before saving.");
     } catch (e) {
       say(
         e instanceof Error && e.message.includes("limit")
           ? e.message
-          : "Couldn’t prepare a draft. Check quantities or save your own text.",
+          : mode === "pantry"
+            ? "Couldn’t suggest a dish. Check your ingredients and try again."
+            : "Couldn’t prepare a draft. Check quantities or save your own text.",
       );
     } finally {
-      wait(false);
+      wait("");
     }
   }
   async function store(remove?: string) {
-    wait(true);
+    if (!ready || locked) return;
+    wait(remove ? "Removing entry…" : "Saving to your history…");
+    mic.setMessage("");
     say("");
     try {
       const kind = mode === "meal" ? "meal" : "recipe";
@@ -234,7 +275,7 @@ export default function Kitchen() {
     } catch {
       say("Couldn’t save changes. Your draft is still here.");
     } finally {
-      wait(false);
+      wait("");
     }
   }
   return (
@@ -257,6 +298,7 @@ export default function Kitchen() {
                       if ((draft || card) && !window.confirm("Discard this draft and switch?"))
                         return;
                       edit("");
+                      mic.setMessage("");
                       choose(k);
                       preview("");
                       say("");
@@ -275,6 +317,7 @@ export default function Kitchen() {
               value={draft}
               placeholder={modes[mode][2]}
               onChange={(e) => {
+                mic.setMessage("");
                 edit(e.target.value);
                 preview("");
                 say("");
@@ -282,21 +325,21 @@ export default function Kitchen() {
             />
           </label>
           <small>
-            Voice sends 10 seconds to Saaras for English text. Record again to append.
+            Up to 10 seconds of audio go to Saaras for English text. Record again to add more.
             {cloud
               ? " AI drafts send this text to Sarvam 105B."
-              : " Sign in for AI drafts and family sharing."}
+              : " Sign in for nutrition estimates, recipe ideas and family sharing."}
           </small>
-          <div>
+          <div className="meal-actions">
             {mic.phase === "idle" ? (
               <button type="button" disabled={busy || draft.length >= 800} onClick={mic.start}>
-                Add by voice
+                <Mic size={18} /> Add by voice
               </button>
             ) : (
               <>
                 {mic.recording && (
                   <button type="button" onClick={mic.send}>
-                    Transcribe
+                    <Square size={14} fill="currentColor" /> Transcribe
                   </button>
                 )}
                 <button type="button" onClick={mic.cancel}>
@@ -306,13 +349,13 @@ export default function Kitchen() {
             )}
             {cloud && (
               <button type="button" disabled={locked || !draft.trim()} onClick={generate}>
-                {modes[mode][3]}
+                <Sparkles size={18} /> {modes[mode][3]}
               </button>
             )}
           </div>
           {card && (
             <>
-              <label>
+              <label className="draft">
                 Review draft
                 <textarea
                   rows={9}
@@ -332,7 +375,7 @@ export default function Kitchen() {
               </button>
             </>
           )}
-          <div role="status">{busy ? "Working…" : mic.message || notice}</div>
+          <div role="status">{pending || mic.activity || mic.message || notice}</div>
           <button
             type="button"
             className="log"
@@ -346,7 +389,16 @@ export default function Kitchen() {
           {cloud && (
             <>
               <h2>Family table</h2>
-              {members.length ? (
+              {familyFailed ? (
+                <div role="alert">
+                  Couldn’t load family connections.
+                  <button type="button" onClick={() => setFamilyFailed(false)}>
+                    Retry connections
+                  </button>
+                </div>
+              ) : !members ? (
+                <p role="status">Loading family connections…</p>
+              ) : members.length ? (
                 members.map((m) => (
                   <Shared
                     key={m.id}
@@ -360,14 +412,27 @@ export default function Kitchen() {
             </>
           )}
         </div>
-        <div>
+        <div className="entries">
           <h2>Recent entries</h2>
           <small>
             {cloud
               ? "Latest 50 on your account. Only recipes you choose can be shared."
               : "Up to 50 on this browser, visible to anyone using guest mode."}
           </small>
-          {ready && !entries.length && <p>Your first saved meal or recipe will appear here.</p>}
+          {history === "loading" && (
+            <p role="status" className="skeleton">
+              Loading history…
+            </p>
+          )}
+          {history === "failed" && (
+            <div role="alert">
+              History unavailable. Your draft is still here.
+              <button type="button" onClick={() => setHistory("loading")}>
+                Retry history
+              </button>
+            </div>
+          )}
+          {ready && !entries.length && <p>Save your first meal or recipe to see it here.</p>}
           {entries.map((r) => (
             <article key={r.id}>
               <b>
@@ -377,7 +442,7 @@ export default function Kitchen() {
                   month: "short",
                 })}
               </b>
-              <p>{r.body}</p>
+              <EntryText body={r.body} kind={r.kind} />
               <button
                 type="button"
                 disabled={locked}
@@ -398,4 +463,30 @@ export default function Kitchen() {
       </div>
     </section>
   );
+}
+
+// Preserve free-form entries, including edits to an AI draft.
+function EntryText({ body, kind }: Pick<Entry, "body" | "kind">) {
+  const [first, second, ...rest] = body.split("\n");
+  if (kind === "meal" && second?.startsWith("Rough estimate · ")) {
+    return (
+      <p>
+        {first}
+        {"\n"}
+        <strong>{second}</strong>
+        {"\n"}
+        {rest.join("\n")}
+      </p>
+    );
+  }
+  if (kind === "recipe" && first && second === "" && rest.length) {
+    return (
+      <p>
+        <strong>{first}</strong>
+        {"\n\n"}
+        {rest.join("\n")}
+      </p>
+    );
+  }
+  return <p>{body}</p>;
 }

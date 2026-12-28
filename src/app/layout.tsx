@@ -3,8 +3,13 @@ import "@fontsource/anton/latin-400.css";
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import { themeInit } from "./theme";
 
-export const viewport: Viewport = { themeColor: "#faf6eb" };
+export const viewport: Viewport = {
+  themeColor: "#faf6eb",
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+};
 
 export const metadata: Metadata = {
   title: "SaathSet · Training journal",
@@ -13,7 +18,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script>{themeInit}</script>
+      </head>
       <body>{children}</body>
     </html>
   );

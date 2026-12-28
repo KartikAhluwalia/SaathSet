@@ -1,12 +1,12 @@
 .extras {
-  border-block: 1px solid var(--line);
+  border-block: 1px solid var(--border);
   padding: 10px 0;
   margin: 14px 0;
   overflow-wrap: anywhere;
 }
 .extras :where(summary, button) {
   cursor: pointer;
-  color: var(--track);
+  color: var(--accent);
   min-height: 44px;
   padding: 12px 6px;
   font-weight: 750;
@@ -19,18 +19,19 @@
   font-size: 16px;
 }
 .extras :where(blockquote) {
+  background: var(--elevated);
   margin: 12px 0;
   padding: 12px;
-  border-left: 3px solid var(--track);
+  border-left: 3px solid var(--accent);
 }
 .extras :where(small) {
   display: block;
 }
 .extras .log {
-  color: white;
+  color: var(--on-accent);
 }
 .sheet-row {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border);
   padding: 14px 0;
 }
 .sheet-row select,

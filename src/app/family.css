@@ -1,22 +1,46 @@
-.family {
+.family:not(:has(.family-grid)) {
   max-width: 650px;
-  margin: 32px auto 100px;
-  overflow-wrap: anywhere;
+  margin-inline: auto;
 }
-.family h1 {
-  font-size: clamp(40px, 12vw, 88px);
-  margin: 12px 0 20px;
+.family-grid .skyline {
+  margin: 0;
+}
+.family-grid > * {
+  min-width: 0;
+}
+.walk {
+  border-top: 2px solid var(--divider);
+}
+.family p {
+  padding-top: 0;
+}
+.family .family-guest {
+  border-left: 3px solid var(--accent);
+  padding-left: var(--space-3);
+}
+.share-count {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+}
+input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex: none;
 }
 .family h2,
 .family p,
 .family a,
 .family [role="status"] {
-  margin: 16px 0;
+  margin: var(--space-3) 0;
   line-height: 1.45;
 }
 .family a {
-  display: block;
-  color: var(--track);
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
   font-weight: 750;
 }
 .family output {
@@ -37,8 +61,8 @@
   font-size: 14px;
 }
 .familyweek [data-done="true"] {
-  background: var(--track);
-  color: white;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .walkfields {
   display: flex;
@@ -55,39 +79,33 @@
   display: block;
   width: 100%;
   min-width: 0;
-  background: transparent;
-  color: inherit;
-  border: 1px solid;
-  padding: 8px;
-  font: inherit;
-  min-height: 46px;
+  min-height: var(--control);
   margin-top: 6px;
 }
 .family .log {
   width: 100%;
-  padding: 14px 18px;
   justify-content: center;
 }
 .circle {
-  margin: 26px 0;
+  margin: var(--space-5) 0;
   border-block: 2px solid;
   padding-bottom: 16px;
 }
 .circle :where(button, summary) {
-  color: var(--track);
+  color: var(--accent);
   cursor: pointer;
   font-weight: 700;
   padding: 12px 8px;
   min-height: 44px;
 }
 .circle :where(article) {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border);
   padding-top: 14px;
 }
 .circle :where(progress, input) {
   width: 100%;
   display: block;
-  accent-color: var(--track);
+  accent-color: var(--accent);
 }
 .circle :where(input) {
   padding: 12px;
@@ -97,4 +115,28 @@
 .circle :where(label) {
   display: block;
   margin-top: 14px;
+}
+
+.circle h3 {
+  font-size: 20px;
+  margin: 0;
+}
+.circle article > p {
+  margin-top: var(--space-1);
+}
+.circle .extras {
+  margin-bottom: 0;
+  padding: var(--space-1) 0;
+}
+.circle article > button {
+  color: var(--secondary);
+  font-size: 14px;
+}
+.circle blockquote {
+  margin-inline: 0;
+  font-weight: 600;
+  white-space: pre-wrap;
+}
+.circle .log {
+  color: var(--on-accent);
 }

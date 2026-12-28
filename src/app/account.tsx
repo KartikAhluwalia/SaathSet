@@ -12,7 +12,9 @@ function Login({ db, close }: { db: SupabaseClient; close: () => void }) {
   const [notice, setNotice] = useState("");
   const [register, setRegister] = useState(false);
   useEffect(() => {
-    ref.current?.showModal();
+    const dialog = ref.current;
+    dialog?.showModal();
+    return () => dialog?.close();
   }, []);
   return (
     <dialog className="setup" ref={ref} aria-labelledby="access-title" onCancel={close}>
@@ -75,7 +77,13 @@ function Login({ db, close }: { db: SupabaseClient; close: () => void }) {
           </label>
           {notice && <p role="alert">{notice}</p>}
           <button className="commit" type="submit">
-            {busy ? "Please wait…" : register ? "Create account" : "Sign in"}
+            {busy
+              ? register
+                ? "Creating account…"
+                : "Signing in…"
+              : register
+                ? "Create account"
+                : "Sign in"}
           </button>
           <button
             type="button"
@@ -106,7 +114,12 @@ export default function Account({ children }: { children: ReactNode }) {
     return () => data.subscription.unsubscribe();
   }, []);
   if (!url || !key?.startsWith("sb_publishable_")) return children;
-  if (!client || id === undefined) return <main>Opening SaathSet…</main>;
+  if (!client || id === undefined)
+    return (
+      <main className="skeleton" aria-busy="true">
+        Opening SaathSet…
+      </main>
+    );
   if (id)
     return (
       <SignedIn reload={() => retry(attempt + 1)} key={id + attempt} id={id} db={client}>
@@ -142,6 +155,7 @@ function SignedIn({
   const [sync, report] = useState<Sync>("Saved");
   const [failed, setFailed] = useState(false);
   const [error, setError] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   useEffect(() => {
     let alive = true;
     loadCloud(db, id, report).then(
@@ -189,22 +203,28 @@ function SignedIn({
         )}
         <button
           type="button"
-          disabled={sync === "Saving…"}
+          disabled={leaving || sync === "Saving…"}
           onClick={async () => {
             if (sync === "Unsaved" && !window.confirm("Discard unsaved changes and sign out?"))
               return;
+            setLeaving(true);
             try {
               const result = await db.auth.signOut({ scope: "local" });
               setError(!!result.error);
             } catch {
               setError(true);
+            } finally {
+              setLeaving(false);
             }
           }}
         >
-          Sign out
+          {leaving ? "Signing out…" : "Sign out"}
         </button>
         {error && <span role="alert">Sign out failed. Try again.</span>}
       </div>
+      {!store && !failed && (
+        <main className="skeleton" aria-label="Loading workouts" aria-busy="true" />
+      )}
       {store && <CloudContext.Provider value={store}>{children}</CloudContext.Provider>}
     </>
   );

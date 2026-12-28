@@ -106,6 +106,7 @@ function Editor({
   async function preview() {
     const controller = new AbortController();
     pending.current = controller;
+    mic.setMessage("");
     setGuide(false);
     setBusy(true);
     setNotice("");
@@ -196,7 +197,7 @@ function Editor({
                 Send now
               </button>
             ) : (
-              <span>Working…</span>
+              <span>{mic.activity}</span>
             )}
             <button type="button" onClick={mic.cancel}>
               Cancel
@@ -204,7 +205,7 @@ function Editor({
           </>
         )}
         <button type="button" disabled={!bio.trim() || locked} onClick={preview}>
-          {busy ? "Reading…" : "Autofill"}
+          {busy ? "Reading your introduction…" : "Autofill"}
         </button>
       </div>
       <div role="status">{mic.message || notice}</div>

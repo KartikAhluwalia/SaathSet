@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useCloud } from "./cloud";
 import { Notes } from "./extras";
+import Progress from "./progress";
 
 type Member = {
   id: string;
@@ -15,20 +16,25 @@ export default function Circle() {
   const [view, setView] = useState<View | null>(null);
   const [input, edit] = useState("");
   const [status, say] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState("");
+  const busy = !!pending;
   const serial = useRef(0);
   const run = useCallback(
     async (op: string, token?: string) => {
       if (!cloud) return;
       const id = ++serial.current;
-      setBusy(true);
+      setPending(op);
       say("");
       try {
         const { data, error } = await cloud.family(op, token);
         if (id !== serial.current) return;
         if (error || !Array.isArray(data?.members)) throw Error();
         setView(data);
-        if (op === "join") edit("");
+        if (op === "join") {
+          edit("");
+          say("Connected. You’re now sharing progress.");
+        }
+        if (op === "leave") say("Disconnected. Progress sharing stopped.");
       } catch {
         if (id !== serial.current) return;
         setView(null);
@@ -38,7 +44,7 @@ export default function Circle() {
             : "Family unavailable. Check your connection and refresh.",
         );
       } finally {
-        if (id === serial.current) setBusy(false);
+        if (id === serial.current) setPending("");
       }
     },
     [cloud],
@@ -50,7 +56,12 @@ export default function Circle() {
     };
   }, [run]);
   if (!cloud)
-    return <p>Family goals need signed-in accounts. You can still share a walk below.</p>;
+    return (
+      <p className="family-guest">
+        Sign in to share weekly goals and send encouragement. Anyone can join a walk with your
+        link.
+      </p>
+    );
   return (
     <section className="circle">
       <h2>Family goals</h2>
@@ -59,8 +70,9 @@ export default function Circle() {
         completed day counts (Mon–Sun, IST). Either person can disconnect.
       </p>
       <button type="button" disabled={busy} onClick={() => run("list")}>
-        Refresh progress
+        {pending === "list" ? "Loading progress…" : "Refresh progress"}
       </button>
+      {view && !view.members.length && <p>Connect someone you’d like to cheer on this week.</p>}
       {view?.members.map((m) => (
         <article key={m.id}>
           <h3>{m.name}</h3>
@@ -68,12 +80,12 @@ export default function Circle() {
             {m.goal ?? "No goal yet"} · {m.days}
             {m.target ? ` / ${m.target}` : ""} days
           </p>
-          <Notes pair={m.id} name={m.name} />
-          <progress
-            aria-label={m.name}
+          <Progress
+            label={m.name}
             max={m.target ?? 7}
             value={Math.min(m.days, m.target ?? 7)}
           />
+          <Notes pair={m.id} name={m.name} />
           <button
             type="button"
             disabled={busy}
@@ -138,7 +150,14 @@ export default function Circle() {
           Connect and share my progress
         </button>
       </details>
-      <div role="status">{busy ? "Updating…" : status}</div>
+      <div role="status">
+        {{
+          join: "Connecting…",
+          leave: "Disconnecting…",
+          invite: "Creating a private code…",
+          cancel: "Cancelling code…",
+        }[pending] ?? status}
+      </div>
     </section>
   );
 }

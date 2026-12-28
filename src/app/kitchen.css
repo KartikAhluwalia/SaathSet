@@ -1,78 +1,94 @@
-.kitchen {
-  margin: 30px auto 108px;
-  overflow-wrap: anywhere;
-}
-.kitchen h1 {
-  font-size: clamp(44px, 8vw, 94px);
-  margin: 12px 0 26px;
-}
-.kitchen-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 6vw;
-}
 .kitchen :where(h2, label) {
   display: block;
-  font-weight: 750;
   margin: 18px 0 12px;
 }
 .kitchen :where(textarea, select) {
   display: block;
   margin: 10px 0;
   width: 100%;
-  border: 1px solid var(--quiet);
-  background: transparent;
-  color: inherit;
-  font: 400 16px / 1.5 sans-serif;
-  padding: 12px;
+  line-height: 1.55;
 }
-.kitchen :where(textarea) {
+.kitchen textarea {
   min-height: 122px;
 }
 .kitchen :where(button, summary, a) {
-  color: var(--track);
-  font-weight: 750;
-  padding: 10px 6px;
-  min-height: 46px;
-  cursor: pointer;
+  color: var(--accent);
+  font-weight: 720;
+  padding-block: 10px;
+  min-height: var(--control);
+}
+.kitchen a {
+  display: inline-block;
 }
 .kitchen .log {
+  color: var(--on-accent);
   width: 100%;
-  color: white;
-  padding: 14px;
-  justify-content: center;
-  margin: 12px 0;
+  margin: var(--space-3) 0;
 }
-.kitchen :where(p) {
+.kitchen p {
   white-space: pre-wrap;
   line-height: 1.55;
 }
-.kitchen :where(small) {
+.kitchen small {
   display: block;
   line-height: 1.5;
 }
 .kitchen :where(article, details) {
-  margin-top: 16px;
-  border-top: 1px solid var(--line);
-  padding-top: 12px;
+  margin-top: var(--space-4);
+  border-top: 1px solid var(--border);
+  padding-top: var(--space-3);
+}
+.kitchen article p {
+  color: var(--text);
+  font-size: 16px;
+  padding-top: var(--space-2);
+}
+.kitchen article b,
+.kitchen :where(article) button {
+  color: var(--secondary);
+  font-size: 14px;
+}
+.kitchen article strong {
+  color: var(--accent-hover);
+}
+.entries {
+  border-top: 2px solid var(--divider);
+}
+.entries > h2 {
+  margin: 8px 0;
 }
 .modes {
   display: flex;
-  flex-wrap: wrap;
-  border-block: 1px solid;
+  border-block: 1px solid var(--divider);
+}
+.modes button {
+  flex: 1;
+  line-height: 1.2;
+  padding-inline: var(--space-1);
+  font-size: 15px;
 }
 .modes [aria-pressed="true"] {
-  background: var(--ink, #222);
-  color: var(--paper);
+  background: var(--text);
+  color: var(--page);
 }
-@media (max-width: 740px) {
-  .kitchen-grid {
-    display: block;
-  }
-  .dock a {
-    flex-direction: column;
-    gap: 3px;
-    font-size: 13px;
-    width: 25%;
+.meal-actions {
+  display: flex;
+  align-items: center;
+  gap: 0 var(--space-4);
+  flex-wrap: wrap;
+  margin-top: var(--space-2);
+}
+.draft textarea {
+  background: var(--elevated);
+  border-left: 3px solid var(--accent);
+}
+.kitchen [role="status"]:not(:empty) {
+  font-weight: 650;
+  font-size: 14px;
+  padding-block: var(--space-2);
+}
+@media (max-width: 849px) {
+  .entries {
+    margin-top: var(--space-4);
   }
 }

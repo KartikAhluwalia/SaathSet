@@ -17,8 +17,16 @@ export function Welcome() {
   return (
     <aside className="first-lap" aria-label="Welcome to SaathSet">
       <div>
-        Train with a <a href="#train">voice coach</a>, <a href="#form">count reps on camera</a>{" "}
-        or <a href="#family">walk with family</a> from anywhere.
+        <p>
+          Your workouts, nutrition and family. <span>Together, in your language.</span>
+        </p>
+        <details>
+          <summary>Explore as a guest</summary>
+          Train with a <a href="#train">voice coach</a>,{" "}
+          <a href="#form">count reps on camera</a>, <a href="#meals">log a meal</a> or{" "}
+          <a href="#family">walk with family</a>. Write in your journal below. Sign in for
+          nutrition estimates and shared family goals.
+        </details>
       </div>
       <button
         type="button"

@@ -43,6 +43,7 @@ function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud | nul
   const [draft, review] = useState("");
   const [message, say] = useState("");
   const [config, configure] = useState<AgentConfig | null>(null);
+  const [configFailed, setConfigFailed] = useState(false);
   const active = useRef<Call | null>(null);
   const [status, show] = useState("");
   const mic = useRecorder(
@@ -74,11 +75,16 @@ function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud | nul
     if (!cloud) return;
     const controller = new AbortController();
     fetch("/api/voice/config", { signal: controller.signal, cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => {
+        if (!r.ok) throw Error();
+        return r.json();
+      })
       .then((data) => {
         if (!controller.signal.aborted) configure(data);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!controller.signal.aborted) setConfigFailed(true);
+      });
     const leave = () => end("Call ended.");
     const hide = () => {
       if (document.hidden) leave();
@@ -98,7 +104,7 @@ function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud | nul
     active.current = call;
     mic.setMessage("");
     say("");
-    show("Connecting…");
+    show("Connecting to your coach…");
     call.timer = window.setTimeout(() => end("Two-minute call ended."), 120000);
     const failed = "Coach unavailable. Check microphone access or try later.";
     try {
@@ -179,17 +185,19 @@ function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud | nul
           : "Anyone using this browser as a guest can read these notes. They stay here when you sign in."}{" "}
         Save before closing or changing dates.
       </small>
-      <button type="button" disabled={!note.trim()} onClick={() => save(note.trim())}>
-        Save reflection
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          if (window.confirm("Delete this reflection from this browser?")) save("");
-        }}
-      >
-        Delete entry
-      </button>
+      <div className="recap-actions">
+        <button type="button" disabled={!note.trim()} onClick={() => save(note.trim())}>
+          Save reflection
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (window.confirm("Delete this reflection from this browser?")) save("");
+          }}
+        >
+          Delete entry
+        </button>
+      </div>
       {!cloud ? (
         <p>Sign in to dictate a reflection or talk to the coach.</p>
       ) : (
@@ -249,6 +257,11 @@ function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud | nul
               </button>
               {tooLong && <small>Shorten the combined entry to 1,200 characters.</small>}
             </>
+          )}
+          {configFailed && (
+            <p role="alert">
+              Couldn’t check voice coach availability. Reopen the journal to retry.
+            </p>
           )}
           {config && (
             <>

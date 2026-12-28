@@ -76,7 +76,7 @@ export function SetCamera({
   const report = useRef(empty);
   return (
     <div className="formcoach set-camera">
-      <p>{moves[move][1]}</p>
+      <p className="camera-hint">{moves[move][1]}</p>
       <Live
         move={move}
         target={target}
@@ -258,7 +258,7 @@ function Live({
         </video>
         <canvas ref={canvas} />
       </div>
-      <p>
+      <p aria-live={running && !reached ? "off" : "polite"}>
         {reached
           ? "Target reached. Camera off. Review your count before saving."
           : running
@@ -291,7 +291,7 @@ function Live({
           </select>
         </div>
       )}
-      {voice.error && <p>{voice.error}</p>}
+      {voice.error && <p role="alert">{voice.error}</p>}
     </>
   );
 }
@@ -334,7 +334,7 @@ export default function FormCoach() {
         ))}
       </select>
       {live && <small> Switching exercises resets the count.</small>}
-      <p>{moves[move][1]}</p>
+      <p className="camera-hint">{moves[move][1]}</p>
       {live ? (
         <Live move={move} finish={finish} report={report} />
       ) : (

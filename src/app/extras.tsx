@@ -31,7 +31,7 @@ export function Sheet({
   async function scan() {
     if (!file || !cloud) return;
     wait(true);
-    say("Reading workout sheet…");
+    say("Reading your workout sheet…");
     preview("");
     editRows([]);
     try {
@@ -178,7 +178,7 @@ export function Notes({ pair, name }: { pair: string; name: string }) {
   const [saved, set] = useState<{ mine: string | null; theirs: string | null }>();
   const [lang, choose] = useState<string>(cloud?.profile?.language ?? "en-IN");
   const [notice, say] = useState("");
-  const [busy, wait] = useState(false);
+  const [busy, wait] = useState("");
   const [clip, play] = useState<{ caption: string; audio: string }>();
   const [suggestion, suggest] = useState("");
   function change(v: string) {
@@ -193,8 +193,9 @@ export function Notes({ pair, name }: { pair: string; name: string }) {
   );
   if (!cloud) return null;
   async function act(action: string) {
-    if (!cloud) return;
-    wait(true);
+    if (!cloud || busy) return;
+    mic.setMessage("");
+    wait(action);
     say("");
     play(undefined);
     suggest("");
@@ -231,15 +232,16 @@ export function Notes({ pair, name }: { pair: string; name: string }) {
       if (action === "read") set(undefined);
       say(e instanceof Error ? e.message : "Please try again.");
     } finally {
-      wait(false);
+      wait("");
     }
   }
-  const locked = busy || mic.phase !== "idle";
+  const locked = !!busy || mic.phase !== "idle";
   return (
     <details
       className="extras"
       onToggle={(e) => {
-        if (e.currentTarget.open && !busy) void act("read");
+        if (e.currentTarget.open && !locked) void act("read");
+        else if (!e.currentTarget.open && mic.phase !== "idle") mic.cancel();
       }}
     >
       <summary>Notes with {name}</summary>
@@ -297,7 +299,7 @@ export function Notes({ pair, name }: { pair: string; name: string }) {
           value={draft}
           disabled={locked}
           maxLength={240}
-          placeholder="Maa, shall we take a walk after dinner?"
+          placeholder={`What would you like to say to ${name}?`}
           onChange={(e) => change(e.target.value)}
         />
       </label>
@@ -306,7 +308,7 @@ export function Notes({ pair, name }: { pair: string; name: string }) {
         tools send the selected text to Sarvam. Review before sending.
       </small>
       {mic.phase === "idle" ? (
-        <button type="button" disabled={busy} onClick={mic.start}>
+        <button type="button" disabled={!!busy} onClick={mic.start}>
           Record note
         </button>
       ) : (
@@ -335,7 +337,19 @@ export function Notes({ pair, name }: { pair: string; name: string }) {
           </button>
         </>
       )}
-      <div role="status">{mic.message || (busy ? "Working…" : notice)}</div>
+      <div role="status">
+        {mic.activity ||
+          mic.message ||
+          ({
+            read: "Loading notes…",
+            send: "Sending your note…",
+            remove: "Removing note…",
+            listen: "Preparing audio…",
+            rewrite: "Finding warmer wording…",
+            tone: "Checking tone…",
+          }[busy] ??
+            notice)}
+      </div>
       <button
         type="button"
         className="log"

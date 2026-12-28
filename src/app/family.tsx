@@ -92,90 +92,98 @@ export default function Family({ hash, clock, log }: { hash: string; clock: Date
           {hash !== "#family" && (
             <p role="alert">This invite is incomplete. Ask for a fresh link.</p>
           )}
-          <Skyline progress={days / 7} delhi={false} />
-          <h2>Your week · {days} / 7 days</h2>
-          <div className="familyweek">
-            {week.map((d) => (
-              <span key={dateKey(d)} data-done={finished(log[dateKey(d)])}>
-                {d.toLocaleDateString("en-IN", { weekday: "short" })}
-                <br />
-                {finished(log[dateKey(d)]) ? "✓" : d.getDate()}
-              </span>
-            ))}
-          </div>
-          <Circle />
-          <h2>Plan a walk</h2>
-          <p>Invite someone to walk at the same time, wherever they are. No account needed.</p>
-          <div className="walkfields">
-            <label>
-              Start on this device
-              <input
-                type="datetime-local"
-                value={local}
-                onChange={(e) => {
-                  const value = Date.parse(e.target.value);
-                  if (Number.isFinite(value)) {
-                    setStart(value);
-                    say("");
-                  }
-                }}
-              />
-            </label>
-            <label>
-              Duration
-              <select
-                value={minutes}
-                onChange={(e) => {
-                  setMinutes(Number(e.target.value));
-                  say("");
-                }}
-              >
-                {[5, 10, 15, 20, 30].map((n) => (
-                  <option key={n} value={n}>
-                    {n} min
-                  </option>
+          <div className="family-grid">
+            <div>
+              <Skyline progress={days / 7} delhi={false} />
+              <h2>Your week · {days} / 7 days</h2>
+              <div className="familyweek">
+                {week.map((d) => (
+                  <span key={dateKey(d)} data-done={finished(log[dateKey(d)])}>
+                    {d.toLocaleDateString("en-IN", { weekday: "short" })}
+                    <br />
+                    {finished(log[dateKey(d)]) ? "✓" : d.getDate()}
+                  </span>
                 ))}
-              </select>
-            </label>
+              </div>
+              <Circle />
+            </div>
+            <section className="walk">
+              <h2>Plan a walk</h2>
+              <p>
+                Invite someone to walk at the same time, wherever they are. No account needed.
+              </p>
+              <div className="walkfields">
+                <label>
+                  Start on this device
+                  <input
+                    type="datetime-local"
+                    value={local}
+                    onChange={(e) => {
+                      const value = Date.parse(e.target.value);
+                      if (Number.isFinite(value)) {
+                        setStart(value);
+                        say("");
+                      }
+                    }}
+                  />
+                </label>
+                <label>
+                  Duration
+                  <select
+                    value={minutes}
+                    onChange={(e) => {
+                      setMinutes(Number(e.target.value));
+                      say("");
+                    }}
+                  >
+                    {[5, 10, 15, 20, 30].map((n) => (
+                      <option key={n} value={n}>
+                        {n} min
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <p>{display(start)}</p>
+              <label className="share-count">
+                <input
+                  type="checkbox"
+                  checked={share}
+                  onChange={(e) => {
+                    setShare(e.target.checked);
+                    say("");
+                  }}
+                />{" "}
+                Include my weekly workout count ({days})
+              </label>
+              <p>
+                Anyone with the link can see the time, duration and any count you include. The
+                count is a snapshot.
+              </p>
+              {expired ? (
+                <p role="alert">Choose a future start time.</p>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="log"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(href);
+                        say("Copied. Send the link, then open the timer here.");
+                      } catch {
+                        say(`Copy this link manually · ${href}`);
+                      }
+                    }}
+                  >
+                    Copy walk invite
+                  </button>
+                  <div role="status">{message}</div>
+                  <a href={href}>Open walk timer</a>
+                </>
+              )}
+            </section>
           </div>
-          <p>{display(start)}</p>
-          <label>
-            <input
-              type="checkbox"
-              checked={share}
-              onChange={(e) => {
-                setShare(e.target.checked);
-                say("");
-              }}
-            />{" "}
-            Include my weekly workout count ({days})
-          </label>
-          <p>
-            Anyone with the link can see the time, duration and any count you include. The count
-            is a snapshot.
-          </p>
-          {expired ? (
-            <p role="alert">Choose a future start time.</p>
-          ) : (
-            <>
-              <button
-                type="button"
-                className="log"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(href);
-                    say("Copied. Send the link, then open the timer here.");
-                  } catch {
-                    say(href);
-                  }
-                }}
-              >
-                Copy walk invite
-              </button>
-              <div role="status">{message}</div>
-              <a href={href}>Open walk timer</a>
-            </>
-          )}
         </>
       )}
     </section>

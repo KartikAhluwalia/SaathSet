@@ -9,7 +9,22 @@ export function useRecorder(
   const [message, setMessage] = useState("");
   const pending = useRef<AbortController | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
-  useEffect(() => () => pending.current?.abort(), []);
+  useEffect(() => {
+    function leave() {
+      pending.current?.abort();
+      setPhase("idle");
+    }
+    function hide() {
+      if (document.hidden && recorder.current?.state === "recording") leave();
+    }
+    window.addEventListener("pagehide", leave);
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      pending.current?.abort();
+      window.removeEventListener("pagehide", leave);
+      document.removeEventListener("visibilitychange", hide);
+    };
+  }, []);
 
   async function submit(blob: Blob, signal: AbortSignal) {
     if (signal.aborted) return;
@@ -45,6 +60,7 @@ export function useRecorder(
   }
 
   async function start() {
+    if (phase !== "idle") return;
     quiet();
     setMessage("");
     setPhase("asking");
@@ -57,8 +73,9 @@ export function useRecorder(
     };
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (signal.aborted) {
+      if (signal.aborted || document.hidden) {
         release();
+        if (!signal.aborted) setPhase("idle");
         return;
       }
       const mimeType = ["audio/webm", "audio/mp4", "audio/ogg"].find((type) =>
@@ -120,6 +137,14 @@ export function useRecorder(
     recording,
     message,
     setMessage,
-    send: () => recorder.current?.stop(),
+    activity: {
+      idle: "",
+      asking: "Waiting for microphone…",
+      recording: "Listening to your voice…",
+      sending: "Transcribing…",
+    }[phase],
+    send: () => {
+      if (recorder.current?.state === "recording") recorder.current.stop();
+    },
   };
 }

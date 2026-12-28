@@ -1,32 +1,21 @@
 button.weekly-open,
 .weekly-report button {
-  color: var(--track);
+  color: var(--accent);
   font-weight: 750;
   background: none;
-  text-decoration: underline;
+  text-decoration: none;
   border: 0;
   min-height: 44px;
   padding: 0;
   cursor: pointer;
   width: auto;
 }
-dialog.weekly-report {
-  width: min(94vw, 510px);
-  max-height: 91dvh;
-  background: var(--paper);
-  color: var(--ink);
-  border: 1px solid var(--ink);
-  padding: 16px;
-  overflow: auto;
-}
-.weekly-report::backdrop {
-  background: #201e1999;
-}
 .weekly-report header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin: 0 0 12px;
+  height: auto;
   padding: 0;
   border: 0;
 }
@@ -40,11 +29,6 @@ dialog.weekly-report {
   height: 54px;
 }
 .weekly-report select {
-  padding: 8px;
-  background: var(--paper);
-  color: var(--ink);
-  border: 1px solid;
-  font: inherit;
   width: auto;
   margin-right: 12px;
 }
@@ -53,41 +37,43 @@ dialog.weekly-report {
   margin: 6px 0 10px;
 }
 .weekly-report section {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border);
   padding-top: 12px;
 }
 .weekly-report section button {
   display: inline-flex;
 }
 dialog.weekly-report > button {
-  background: var(--track);
-  color: white;
+  background: var(--accent);
+  color: var(--on-accent);
   width: 100%;
   justify-content: center;
   text-decoration: none;
   margin-top: 10px;
 }
 .cowork-week {
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border);
   padding: 12px 0;
 }
 .cowork-week summary {
   cursor: pointer;
   font-weight: 750;
-  color: var(--track);
-  padding: 6px 0;
+  color: var(--accent);
+  padding: 10px 0;
+  min-height: 44px;
 }
 .cowork-week fieldset {
   margin: 0;
+  min-width: 0;
   padding: 6px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
 }
 .cowork-week fieldset label {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   padding: 8px 6px;
-  accent-color: var(--track);
+  accent-color: var(--accent);
 }
 .cowork-week > div {
   display: flex;
@@ -100,23 +86,14 @@ dialog.weekly-report > button {
   gap: 4px;
   font-size: 14px;
 }
-.cowork-week input[type="time"],
-.cowork-week textarea {
-  font: inherit;
-  color: inherit;
-  background: var(--paper);
-  border: 1px solid var(--ink);
-  padding: 6px;
-  min-width: 0;
-}
 .cowork-week textarea {
   display: block;
   width: 100%;
-  font-size: 14px;
+  font-size: 16px;
 }
 .cowork-week a {
   display: inline-block;
-  color: var(--track);
+  color: var(--accent);
   font-weight: 700;
 }
 .cowork-week code {

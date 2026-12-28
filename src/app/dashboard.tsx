@@ -1,4 +1,4 @@
-import { ArrowUpRight, Check, SlidersHorizontal } from "lucide-react";
+import { ArrowUpRight, Camera, Check, ListChecks, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import type { Profile as Data } from "../workout/profile";
 import { setOffset } from "../workout/routine";
@@ -48,68 +48,21 @@ export default function Dashboard({
             "."
           )}
         </h1>
-        <Sunrise session={session} daylight={Math.max(0, 1 - Math.abs(hour - 13) / 7)} />
         {!cloud && <Welcome />}
-        <div className="week-title">
-          <h2>This week</h2>
-          <strong>
-            {target
-              ? `${count} / ${target} days`
-              : `${count} ${count === 1 ? "day" : "days"} trained`}
-          </strong>
-        </div>
-        <div className="week">
-          {week.map((day) => {
-            const key = dateKey(day);
-            const entry = log[key];
-            const complete = finished(entry);
-            const label = day.toLocaleDateString("en-IN", {
-              weekday: "long",
-              day: "numeric",
-              month: "short",
-            });
-            return (
-              <div
-                key={key}
-                className={
-                  complete
-                    ? "trained"
-                    : entry?.completed.length || entry?.routine?.entries.length
-                      ? "started"
-                      : ""
-                }
-                aria-current={key === dateKey(clock) ? "date" : undefined}
-              >
-                <span>{day.toLocaleDateString("en-IN", { weekday: "short" })}</span>
-                <b
-                  role="img"
-                  aria-label={
-                    label +
-                    (complete ? ", complete" : entry?.completed.length ? ", in progress" : "")
-                  }
-                >
-                  {complete ? <Check size={21} /> : day.getDate()}
-                </b>
-              </div>
-            );
-          })}
-        </div>
-        <p className="weeknote">
-          {target && count >= target
-            ? "Weekly goal reached."
-            : finished(session)
-              ? "Today counts towards your week."
-              : "Finish your session to mark a day."}
-        </p>
-        <WeeklyReport clock={clock} log={log} />
+        <Sunrise session={session} daylight={Math.max(0, 1 - Math.abs(hour - 13) / 7)} />
       </section>
-      <section className="daily">
+      <section className="daily" data-complete={done}>
         <div className="kicker">
+          {done && <Check size={18} />}
           {done ? "Session complete" : sets ? "In progress" : "Today’s session"}
         </div>
         <h2>Upper body</h2>
         <div className="prescription">
-          <strong>{exercises[session.active]}</strong>
+          <strong>
+            {done
+              ? [...new Set(session.completed)].map((move) => exercises[move]).join(" + ")
+              : exercises[session.active]}
+          </strong>
           <span>
             {sets}/{total} {total === 1 ? "set" : "sets"}
           </span>
@@ -124,19 +77,74 @@ export default function Dashboard({
             Check in before training
           </button>
         )}
-        <a className="routine-link" href="#form">
-          Camera rep counter <ArrowUpRight size={18} />
-        </a>
-        <a className="routine-link" href="#routine">
-          {routine
-            ? (routine.entries.length === setOffset(routine)
-                ? "Review routine"
-                : "Resume routine") +
-              " · " +
-              (routine.targets ? "Trainer’s sheet" : routine.options.focus)
-            : "Build a routine"}{" "}
-          <ArrowUpRight size={18} />
-        </a>
+        <div className="workout-options">
+          <a className="routine-link" href="#form">
+            <Camera size={18} /> Camera rep counter <ArrowUpRight size={18} />
+          </a>
+          <a className="routine-link" href="#routine">
+            <ListChecks size={18} />
+            {routine
+              ? (routine.entries.length === setOffset(routine)
+                  ? "Review routine"
+                  : "Resume routine") +
+                " · " +
+                (routine.targets ? "Trainer’s sheet" : routine.options.focus)
+              : "Build a routine"}{" "}
+            <ArrowUpRight size={18} />
+          </a>
+        </div>
+      </section>
+      <section className="tracker">
+        <div className="week-title">
+          <h2>This week</h2>
+          <strong>
+            {target
+              ? `${count} / ${target} days`
+              : `${count} ${count === 1 ? "day" : "days"} trained`}
+          </strong>
+        </div>
+        <div className="week">
+          {week.map((day) => {
+            const key = dateKey(day);
+            const entry = log[key];
+            const complete = finished(entry);
+            const started = entry?.completed.length || entry?.routine?.entries.length;
+            const label = day.toLocaleDateString("en-IN", {
+              weekday: "long",
+              day: "numeric",
+              month: "short",
+            });
+            return (
+              <div
+                key={key}
+                className={complete ? "trained" : started ? "started" : ""}
+                aria-current={key === dateKey(clock) ? "date" : undefined}
+              >
+                <span>{day.toLocaleDateString("en-IN", { weekday: "short" })}</span>
+                <b
+                  role="img"
+                  aria-label={
+                    label + (complete ? ", complete" : started ? ", in progress" : "")
+                  }
+                >
+                  {complete ? <Check size={21} /> : day.getDate()}
+                </b>
+              </div>
+            );
+          })}
+        </div>
+        <div className="week-footer">
+          <p className="weeknote">
+            {target && count >= target
+              ? "Weekly goal reached."
+              : finished(session)
+                ? "Today counts towards your week."
+                : "Finish your session to mark a day."}
+          </p>
+          <WeeklyReport clock={clock} log={log} />
+        </div>
+      </section>
+      <section className="tools" aria-label="Workout notes and profile">
         <QuickLog day={dateKey(clock)} owner={cloud?.journalOwner} />
         <Reflection day={dateKey(clock)} />
         <Profile

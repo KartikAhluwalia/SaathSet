@@ -1,3 +1,4 @@
+import { ArrowUpRight, Camera, Check, Mic, Timer } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { cameraMove } from "../workout/motion";
 import { type Profile, readProfile } from "../workout/profile";
@@ -23,6 +24,7 @@ import { dateKey, finished, type Log, today, weekOf } from "../workout/week";
 import { useCloud } from "./cloud";
 import { Sheet } from "./extras";
 import { SetCamera } from "./form-coach";
+import Progress from "./progress";
 import { useRecorder } from "./use-recorder";
 
 function Rest({ until, skip }: { until: number; skip: () => void }) {
@@ -36,8 +38,10 @@ function Rest({ until, skip }: { until: number; skip: () => void }) {
     return () => clearInterval(timer);
   }, [until]);
   return until > now ? (
-    <div className="legend">
-      Rest · {Math.ceil((until - now) / 1000)}s
+    <div className="legend rest">
+      <strong role="timer">
+        <Timer size={18} /> Rest · {Math.ceil((until - now) / 1000)}s
+      </strong>
       <button type="button" onClick={skip}>
         Skip rest
       </button>
@@ -87,6 +91,8 @@ function Builder({
     set(next);
   }
   async function interpret() {
+    mic.setMessage("");
+    say("");
     wait(true);
     try {
       const response = await fetch("/api/routine", {
@@ -141,7 +147,7 @@ function Builder({
           <div className="legend">
             {mic.phase === "idle" ? (
               <button type="button" disabled={waiting} onClick={mic.start}>
-                Speak preferences
+                <Mic size={18} /> Speak preferences
               </button>
             ) : (
               <>
@@ -160,10 +166,10 @@ function Builder({
               disabled={waiting || !note.trim() || mic.phase !== "idle"}
               onClick={interpret}
             >
-              {waiting ? "Reading…" : "Use my request"}
+              {waiting ? "Reading preferences…" : "Use my request"}
             </button>
           </div>
-          <small aria-live="polite">{mic.message || notice}</small>
+          <small aria-live="polite">{mic.activity || mic.message || notice}</small>
           <fieldset disabled={waiting} className="routine-grid">
             <Picker
               label="Location"
@@ -257,7 +263,7 @@ function Active({
   const n = r.entries.length;
   const index = currentMove(r);
   const name = r.names[index];
-  const total = setOffset(r);
+  const replacements = swap ? alternatives(r) : [];
   const move = name && cameraMove(name);
   const target = r.targets?.[index]?.reps;
   const nextName = n + 1 < setOffset(r, index + 1) ? name : r.names[index + 1];
@@ -273,11 +279,6 @@ function Active({
   }
   return (
     <>
-      <div className="kicker">
-        {r.targets ? "Trainer’s sheet" : r.options.focus} · {n} / {total} sets
-      </div>
-      <h1>{name ?? "Routine complete"}</h1>
-      <progress aria-label="Routine progress" value={n} max={total} />
       {camera && move ? (
         <>
           <p>
@@ -306,7 +307,7 @@ function Active({
             {name ? (
               <>
                 <Rest until={r.until} skip={() => save({ ...r, until: 0 })} />
-                <p>
+                <p className="set-position">
                   Exercise {index + 1} of {r.names.length} · Set {n - setOffset(r, index) + 1}{" "}
                   of {setsAt(r, index)}
                 </p>
@@ -322,7 +323,7 @@ function Active({
                         open(true);
                       }}
                     >
-                      Train with camera
+                      <Camera size={18} /> Train with camera
                     </button>
                     <small>
                       Video stays on device. MediaPipe sends usage metrics to Google. Review the
@@ -348,6 +349,7 @@ function Active({
                       Reps
                       <input
                         required
+                        inputMode="numeric"
                         type="number"
                         min="1"
                         max="999"
@@ -362,6 +364,7 @@ function Active({
                           type="number"
                           min="0"
                           max="1000"
+                          inputMode="decimal"
                           step="any"
                           value={kg}
                           onChange={(e) => setKg(e.target.value)}
@@ -373,25 +376,27 @@ function Active({
                     Save set {n + 1}
                   </button>
                 </form>
-                <button type="button" onClick={() => choose(!swap)}>
+                <button type="button" aria-expanded={swap} onClick={() => choose(!swap)}>
                   {swap ? "Keep exercise" : "Switch exercise"}
                 </button>
-                {swap &&
-                  alternatives(r).map((m) => (
-                    <button
-                      type="button"
-                      className="move"
-                      key={m.name}
-                      onClick={() =>
-                        apply({
-                          ...r,
-                          names: r.names.map((v, i) => (i === index ? m.name : v)),
-                        })
-                      }
-                    >
-                      {m.name} ↗
-                    </button>
-                  ))}
+                {swap && !replacements.length && (
+                  <p>No other exercises match this equipment and movement.</p>
+                )}
+                {replacements.map((m) => (
+                  <button
+                    type="button"
+                    className="move"
+                    key={m.name}
+                    onClick={() =>
+                      apply({
+                        ...r,
+                        names: r.names.map((v, i) => (i === index ? m.name : v)),
+                      })
+                    }
+                  >
+                    {m.name} <ArrowUpRight size={18} />
+                  </button>
+                ))}
               </>
             ) : (
               <p>
@@ -420,8 +425,16 @@ function Active({
           <section>
             <h2>Session order</h2>
             {r.names.map((move, i) => (
-              <div key={move} className="move">
-                <strong>{move}</strong>
+              <div
+                key={move}
+                className="move"
+                aria-current={index === i ? "step" : undefined}
+                data-done={i < index}
+              >
+                <strong>
+                  {i < index && <Check aria-label="Complete" size={18} />}
+                  {move}
+                </strong>
                 <span>
                   {Math.min(setsAt(r, i), Math.max(0, n - setOffset(r, i)))}/{setsAt(r, i)}
                 </span>
@@ -475,12 +488,20 @@ export default function RoutinePanel({
     <section className="routine">
       <a href="#today">← Today</a>
       {r ? (
-        <Active
-          key={JSON.stringify([r.entries.length, r.names, r.targets])}
-          language={profile?.language}
-          r={r}
-          save={save}
-        />
+        <>
+          <div className="kicker">
+            {r.targets ? "Trainer’s sheet" : r.options.focus} · {r.entries.length} /{" "}
+            {setOffset(r)} sets
+          </div>
+          <h1 aria-live="polite">{r.names[currentMove(r)] ?? "Routine complete"}</h1>
+          <Progress label="Routine progress" value={r.entries.length} max={setOffset(r)} />
+          <Active
+            key={JSON.stringify([r.entries.length, r.names, r.targets])}
+            language={profile?.language}
+            r={r}
+            save={save}
+          />
+        </>
       ) : (
         <Builder profile={profile} count={count} save={save} />
       )}
