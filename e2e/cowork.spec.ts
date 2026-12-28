@@ -10,6 +10,12 @@ test("guest previews the Cowork request and can recover from too few days", asyn
   await panel.getByLabel("Wed").uncheck();
   await expect(panel.getByRole("alert")).toBeVisible();
   await panel.getByLabel("Sessions").selectOption("2");
+  const preview = await panel.getByLabel("Cowork prompt").inputValue();
+  expect(preview).toContain("Google Calendar");
+  expect(preview).toContain("Do not create");
+  expect(preview).not.toMatch(/Sets logged|plan_saathset_week/);
+  expect(preview.match(/07:00 to/g)).toHaveLength(2);
+  await panel.getByRole("combobox", { name: "Connector" }).selectOption("custom");
   const prompt = await panel.getByLabel("Cowork prompt").inputValue();
   expect(prompt).toContain("plan_saathset_week");
   const args = JSON.parse(prompt.split("\n")[1] ?? "");
