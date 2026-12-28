@@ -1,0 +1,69 @@
+button.weekly-open,
+.weekly-report button {
+  color: var(--track);
+  font-weight: 750;
+  background: none;
+  text-decoration: underline;
+  border: 0;
+  min-height: 44px;
+  padding: 0;
+  cursor: pointer;
+  width: auto;
+}
+dialog.weekly-report {
+  width: min(94vw, 510px);
+  max-height: 91dvh;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  padding: 16px;
+  overflow: auto;
+}
+.weekly-report::backdrop {
+  background: #201e1999;
+}
+.weekly-report header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+.weekly-report canvas,
+.weekly-report audio {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.weekly-report audio {
+  height: 54px;
+}
+.weekly-report select {
+  padding: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid;
+  font: inherit;
+  width: auto;
+  margin-right: 12px;
+}
+.weekly-report p {
+  font-size: 14px;
+  margin: 6px 0 10px;
+}
+.weekly-report section {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.weekly-report section button {
+  display: inline-flex;
+}
+dialog.weekly-report > button {
+  background: var(--track);
+  color: white;
+  width: 100%;
+  justify-content: center;
+  text-decoration: none;
+  margin-top: 10px;
+}

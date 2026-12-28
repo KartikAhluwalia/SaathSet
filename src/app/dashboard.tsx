@@ -9,6 +9,7 @@ import Profile from "./profile";
 import { QuickLog, Welcome } from "./quick-log";
 import Reflection from "./reflection";
 import Sunrise from "./sunrise";
+import WeeklyReport from "./weekly-report";
 
 function ignore() {}
 export default function Dashboard({
@@ -100,6 +101,7 @@ export default function Dashboard({
               ? "Today counts towards your week."
               : "Finish your session to mark a day."}
         </p>
+        <WeeklyReport clock={clock} log={log} />
       </section>
       <section className="daily">
         <div className="kicker">
