@@ -67,3 +67,58 @@ dialog.weekly-report > button {
   text-decoration: none;
   margin-top: 10px;
 }
+.cowork-week {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.cowork-week summary {
+  cursor: pointer;
+  font-weight: 750;
+  color: var(--track);
+  padding: 6px 0;
+}
+.cowork-week fieldset {
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--line);
+}
+.cowork-week fieldset label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 6px;
+  accent-color: var(--track);
+}
+.cowork-week > div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.cowork-week > div label {
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}
+.cowork-week input[type="time"],
+.cowork-week textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  padding: 6px;
+  min-width: 0;
+}
+.cowork-week textarea {
+  display: block;
+  width: 100%;
+  font-size: 14px;
+}
+.cowork-week a {
+  display: inline-block;
+  color: var(--track);
+  font-weight: 700;
+}
+.cowork-week code {
+  overflow-wrap: anywhere;
+}

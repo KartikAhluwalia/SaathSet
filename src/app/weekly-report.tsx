@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { report } from "../workout/report";
 import type { Log } from "../workout/week";
 import { type Cloud, useCloud } from "./cloud";
+import Cowork from "./cowork";
 
 type Week = ReturnType<typeof report>;
 function paint(canvas: HTMLCanvasElement, week: Week) {
@@ -230,7 +231,12 @@ function Card({ week }: { week: Week }) {
     a.click();
   }
   if (!week.sets)
-    return <p>No sets logged for {week.range}. Log a set in Train to make a card.</p>;
+    return (
+      <>
+        <p>No sets logged for {week.range}. Log a set in Train to make a card.</p>
+        <Cowork week={week} />
+      </>
+    );
   return (
     <>
       <canvas
@@ -247,6 +253,7 @@ function Card({ week }: { week: Week }) {
         days. Quick log notes are separate.
       </p>
       {cloud && <Studio key={cloud.journalOwner} cloud={cloud} week={week} />}
+      <Cowork week={week} />
     </>
   );
 }
