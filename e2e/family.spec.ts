@@ -4,7 +4,7 @@ test("family link is private by default and the shared timer survives reload", a
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Family" }).click();
+  await page.getByRole("link", { name: "Family", exact: true }).click();
   const timer = page.getByText("Open walk timer");
   await expect(timer).toHaveAttribute("href", /-10-x$/);
   await page.getByLabel("Include my weekly").check();
@@ -69,7 +69,7 @@ test("signed-in family sharing is explicit and revocable", async ({ page }) => {
   await form.getByLabel("Password").fill("test-only-password");
   await form.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByText("Cloud · Saved")).toBeVisible();
-  await page.getByRole("link", { name: "Family" }).click();
+  await page.getByRole("link", { name: "Family", exact: true }).click();
   await page.getByText("Connect a family member").click();
   await page.getByText("Create sharing code").click();
   await expect(page.getByLabel("Your invite code")).toHaveValue("abc");

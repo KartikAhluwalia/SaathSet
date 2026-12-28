@@ -1,0 +1,73 @@
+.first-lap,
+.movement,
+.recap-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.first-lap {
+  margin-top: 12px;
+  font-size: 16px;
+  line-height: 1.45;
+  border-left: 3px solid var(--track);
+  padding-left: 12px;
+  justify-content: space-between;
+}
+.first-lap a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration-color: var(--track);
+  text-underline-offset: 3px;
+}
+.first-lap button,
+.recap .movement button {
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+  color: var(--quiet);
+}
+.recap summary {
+  font-size: 17px;
+}
+.recap p {
+  font-weight: 800;
+  margin: 18px 0 4px;
+}
+.recap textarea,
+.recap input {
+  padding: 10px;
+  background: transparent;
+  border: 1px solid var(--quiet);
+  border-radius: 3px;
+  color: inherit;
+  font-family: inherit;
+  min-width: 0;
+}
+.movement {
+  border-bottom: 1px solid var(--line);
+  justify-content: space-between;
+}
+.movement b {
+  flex: none;
+  white-space: nowrap;
+  font: 22px var(--display);
+  color: var(--track);
+}
+.recap-actions {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.recap .save-recap {
+  background: var(--track);
+  color: white;
+  width: 100%;
+  justify-content: center;
+  border-radius: 4px;
+}
+.recap-list,
+.recap [role="status"]:not(:empty) {
+  margin-top: 16px;
+}
+.recap button:disabled {
+  opacity: 0.55;
+}

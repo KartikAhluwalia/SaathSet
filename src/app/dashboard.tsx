@@ -4,7 +4,9 @@ import type { Profile as Data } from "../workout/profile";
 import { setOffset } from "../workout/routine";
 import { exercises, setCount } from "../workout/session";
 import { dateKey, finished, type Log, today, weekOf } from "../workout/week";
+import { useCloud } from "./cloud";
 import Profile from "./profile";
+import { QuickLog, Welcome } from "./quick-log";
 import Reflection from "./reflection";
 import Sunrise from "./sunrise";
 
@@ -19,6 +21,7 @@ export default function Dashboard({
   checkIn: () => void;
 }) {
   const [profile, setProfile] = useState<Data | null>(null);
+  const cloud = useCloud();
   const hour = clock.getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const session = today(log, clock);
@@ -45,6 +48,7 @@ export default function Dashboard({
           )}
         </h1>
         <Sunrise session={session} daylight={Math.max(0, 1 - Math.abs(hour - 13) / 7)} />
+        {!cloud && <Welcome />}
         <div className="week-title">
           <h2>This week</h2>
           <strong>
@@ -131,6 +135,7 @@ export default function Dashboard({
             : "Build a routine"}{" "}
           <ArrowUpRight size={18} />
         </a>
+        <QuickLog day={dateKey(clock)} owner={cloud?.journalOwner} />
         <Reflection day={dateKey(clock)} />
         <Profile
           onProfile={setProfile}
