@@ -15,7 +15,7 @@ const light = [
 
 function Bengaluru() {
   return (
-    <g transform="translate(471 164)" fill="currentColor">
+    <g transform="translate(471 164)">
       <path d="M-134 19v-35H-71v-10H71v10H134V30H-134Z" />
       {[-111, -62, 62, 111].map((x) => (
         <g key={x} transform={`translate(${x} 0)`}>
@@ -43,7 +43,7 @@ function Bengaluru() {
 
 function Delhi() {
   return (
-    <g transform="translate(475 181)" fill="currentColor">
+    <g transform="translate(475 181)">
       <path
         fillRule="evenodd"
         d="M-55 0v-14h4v-61h-5v-6h6v-18h5v-7h12v-6h13q1-9 20-9t20 9h13v6h12v7h5v18h6v6h-5v61h4V0ZM-21 0h42v-37a21 21 0 0 0-42 0Z"
@@ -64,13 +64,14 @@ const windows = Array.from({ length: 11 }, (_, i) => i * 17 + 9);
 function Metro({ progress }: { progress: number }) {
   return (
     <g className="train" style={{ transform: `translate(${17 + 392 * progress}px,174px)` }}>
-      <path d="M0 23V7Q0 2 6 2H189Q201 2 207 11L213 23Z" fill="#fff1c3" />
+      <path d="M0 23V7Q0 2 6 2H189Q201 2 207 11L213 23Z" className="carriage" fill="#fff1c3" />
       <path d="M5 1H182" stroke="currentColor" strokeWidth="3" strokeDasharray="35 11" />
       {windows.map((x) => (
         <rect key={x} x={x} y="6" width="12" height="8" rx="1" fill="currentColor" />
       ))}
       <path d="M190 6h11l7 9h-13Z" fill="currentColor" />
       <path d="M0 17h206l4 4H0Z" fill="#c23d22" />
+      <path className="night" d="M202 17h7l2 3h-9z" fill="#fff4ba" />
       <path d="M54 1v22M122 1v22" stroke="currentColor" strokeWidth="4" />
     </g>
   );
@@ -91,6 +92,21 @@ export function Skyline({ progress, delhi }: { progress: number; delhi: boolean 
           <stop offset=".5" stopColor={middle} />
           <stop offset=".82" stopColor={horizon} />
         </linearGradient>
+        <linearGradient id="midnight" x2="0" y2="1">
+          <stop stopColor="#101831" />
+          <stop offset=".45" stopColor="#304572" />
+          <stop offset=".78" stopColor="#a15f60" />
+          <stop offset="1" stopColor="#352843" />
+        </linearGradient>
+        <radialGradient id="moonlight">
+          <stop stopColor="#fff5ca" stopOpacity=".32" />
+          <stop offset="1" stopColor="#96bfff" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="floodlight" x2="0" y2="1">
+          <stop stopColor="#161629" />
+          <stop offset=".55" stopColor="#27213a" />
+          <stop offset="1" stopColor="#9c5039" />
+        </linearGradient>
         <pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse">
           <circle cx="1" cy="1" r=".7" fill="#37283b" />
         </pattern>
@@ -100,13 +116,33 @@ export function Skyline({ progress, delhi }: { progress: number; delhi: boolean 
           d="M-4 0L-6-49Q-18-70-34-70L-10-56-8-80H-2l2 21 20-13L6-56 3 0ZM-5-69C-56-52-71-82-51-90q-1-14 18-15 9-22 30-11 30-8 34 12 20-4 20 11 21 3 4 18Q29-69-5-69"
         />
       </defs>
-      <rect width="640" height="244" fill="url(#dawn)" />
+      <rect className="day" width="640" height="244" fill="url(#dawn)" />
+      <g className="night">
+        <rect width="640" height="244" fill="url(#midnight)" />
+        <path
+          stroke="#e7eeff"
+          opacity=".68"
+          strokeLinecap="round"
+          strokeWidth="1.6"
+          d="M31 45h.1M64 18h.1M112 51h.1M169 15h.1M179 69h.1M211 54h.1M246 82h.1M302 19h.1M361 88h.1M396 24h.1M420 57h.1M461 14h.1M514 38h.1M538 83h.1M567 54h.1M612 16h.1"
+        />
+        <path
+          fill="#fff0cc"
+          d="M382 47l1 4 4 1-4 1-1 4-1-4-4-1 4-1zM121 19l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"
+        />
+        <g transform={`translate(278 ${98 - 48 * progress})`}>
+          <circle r="112" fill="url(#moonlight)" />
+          <circle r="36" fill="#d6e4ff" opacity=".07" />
+          <circle r="28" fill="#fff1ca" />
+          <path d="M-7-27a28 28 0 0 0 30 43A28 28 0 0 1-7-27" fill="#ddd2b2" />
+        </g>
+      </g>
       <g className="stars" opacity={Math.max(0, 1 - 2 * progress)} fill="#fff8e3">
         <path d="M90 31h3v3h-3zm58 32h2v2h-2zm99-41h2v2h-2zm72 26h3v3h-3zm45-11h2v2h-2zm79 9h2v2h-2zm143-23h3v3h-3z" />
         <path d="M194 26l1 6 6 1-6 1-1 6-1-6-6-1 6-1Z" />
       </g>
       <g
-        className="sun"
+        className="sun day"
         style={{ transform: `translate(278px,${163 - 97 * progress}px)` }}
         fill="#fff6c8"
       >
@@ -115,11 +151,12 @@ export function Skyline({ progress, delhi }: { progress: number; delhi: boolean 
         <circle r="71" opacity=".09" />
       </g>
       <path
+        className="clouds"
         fill="#ffedc2"
         opacity=".58"
         d="M0 83h65l14-8h50l15 5h66l-51 3-85 3H0zm175 27h67l45 4H140zm201-47h42l13-5h68l10-4h55l19 4h57v7H356zM95 46h62l31 3H85zM303 97h78l42 5H290z"
       />
-      <g fill="currentColor">
+      <g className="buildings" fill="currentColor">
         <use href="#bird" transform="translate(335 83) rotate(-9)" />
         <use href="#bird" transform="translate(359 62) scale(.72)" />
         <use href="#bird" transform="translate(379 73) scale(.48)" />
@@ -141,12 +178,19 @@ export function Skyline({ progress, delhi }: { progress: number; delhi: boolean 
           strokeWidth="3"
           strokeDasharray="3 4"
         />
-        {delhi ? <Delhi /> : <Bengaluru />}
+        <path
+          className="night"
+          stroke="#ffda98"
+          strokeWidth="2.5"
+          strokeDasharray="3 5 3 10"
+          d="M79 129h13m-13 7h12m56 3h17m22 6h21m-21 7h19m86-1h14m21-15h12m191-3h19m43-21h31m-31 7h30"
+        />
+        <g className="monument">{delhi ? <Delhi /> : <Bengaluru />}</g>
         <path d="M0 192l127-28 85 13 33 4 55-6 57 3 47-7 50 6 41-3 145-11v81H0Z" />
       </g>
       <path d="M0 181H640V244H0Z" fill="url(#dots)" opacity=".4" />
       <Metro progress={progress} />
-      <g fill="#1d1e27">
+      <g className="foreground" fill="#1d1e27">
         <path d="M0 197h640v10H0zM0 211h640v5H0zM0 238l53-14 77 12 54-10 50 7 50-3 75 5 89-12 40 8 80-14 72 1v30H0Z" />
         <path d="M0 220H640" stroke="#1d1e27" strokeWidth="45" strokeDasharray="12 87" />
         <use href="#tree" transform="translate(30 207) scale(1.43)" />

@@ -1,20 +1,21 @@
-/* Theme values live here. City illustrations and exported cards keep their own palette. */
+/* App tokens. The skyline has its own night palette and exported cards keep their print colours. */
 :root {
   color-scheme: light;
-  --page: #faf6eb;
-  --surface: #fffaf1;
+  background: var(--page);
+  --page: #f9f5ed;
+  --surface: #ffffff;
   --elevated: #fffdf7;
   --text: #201e19;
-  --secondary: #554f45;
+  --secondary: #69655c;
   --muted: #71695c;
-  --accent: #bf351b;
+  --accent: #bc351d;
   --accent-hover: #9f2913;
   --on-accent: #fff;
   --accent-soft: #f8e5d1;
   --border: #cbc3b4;
   --divider: #201e19;
   --inverse: #201e19;
-  --on-inverse: #faf6eb;
+  --on-inverse: #f9f5ed;
   --success: #246044;
   --warning: #875109;
   --error: #a32118;
@@ -40,20 +41,20 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --page: #191713;
-  --surface: #25221c;
-  --elevated: #302b24;
-  --text: #faf4e8;
-  --secondary: #d5cbb9;
+  --page: #12120f;
+  --surface: #1e1e19;
+  --elevated: #282822;
+  --text: #f5f0e6;
+  --secondary: #b5b0a5;
   --muted: #b1a796;
-  --accent: #ff875d;
+  --accent: #ff6947;
   --accent-hover: #ffa680;
   --on-accent: #25160f;
-  --accent-soft: #45271b;
-  --border: #554e42;
-  --divider: #d5cbb9;
+  --accent-soft: #371f15;
+  --border: #393932;
+  --divider: #b5b0a5;
   --inverse: #0e0d0b;
-  --on-inverse: #faf4e8;
+  --on-inverse: #f5f0e6;
   --success: #8dd7ac;
   --warning: #ffcb7e;
   --error: #ffa598;
@@ -69,6 +70,7 @@ body {
   margin: 0;
   background: var(--page);
   color: var(--text);
+  min-height: 100dvh;
   font: 16px / 1.45 var(--body);
   padding-bottom: calc(72px + env(safe-area-inset-bottom));
 }
@@ -104,6 +106,10 @@ main:focus {
 :where(textarea) {
   resize: vertical;
   min-height: 86px;
+}
+option {
+  background: var(--surface);
+  color: var(--text);
 }
 ::placeholder {
   color: var(--muted);
@@ -169,68 +175,6 @@ header,
 header {
   height: 72px;
   border-bottom: 2px solid;
-}
-.header-actions,
-.theme-picker {
-  display: flex;
-  align-items: center;
-}
-.header-actions {
-  gap: clamp(8px, 2vw, 24px);
-}
-.theme-picker {
-  position: relative;
-  min-height: 44px;
-  min-width: 44px;
-  justify-content: center;
-  gap: 6px;
-  padding-inline: 8px;
-  color: var(--secondary);
-  text-transform: capitalize;
-  border-radius: var(--radius);
-}
-.theme-picker select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  opacity: 0;
-}
-.theme-picker:hover,
-.theme-picker:focus-within {
-  background: var(--accent-soft);
-  color: var(--accent-hover);
-}
-.theme-picker:has(:focus-visible) {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-}
-@media (max-width: 500px) {
-  .theme-picker {
-    padding: 0;
-    gap: 2px;
-  }
-  .theme-picker span {
-    display: none;
-  }
-}
-@media (max-width: 360px) {
-  .header-actions {
-    gap: 4px;
-  }
-  .header-actions .dateline,
-  .header-actions .tally {
-    font-size: 10px;
-    letter-spacing: 0.04em;
-  }
-  .header-actions .tally {
-    flex-direction: column;
-    gap: 4px;
-  }
-  .header-actions .tally i {
-    height: 10px;
-  }
 }
 .wordmark {
   font-weight: 900;
@@ -666,7 +610,7 @@ p {
   margin-top: 14px;
   overflow-wrap: anywhere;
 }
-.identity :where(button) {
+.identity > :where(button) {
   color: var(--accent);
 }
 dialog:is(.setup, .weekly-report) {
@@ -1152,7 +1096,7 @@ dialog.weekly-report > button:enabled:hover {
   box-shadow: var(--shadow-action);
 }
 :is(button.log, button.commit, button.save-recap):disabled {
-  color: var(--secondary);
+  color: var(--text);
   background: var(--border);
 }
 .controls .log:disabled {
@@ -1306,4 +1250,44 @@ dialog.weekly-report > button:enabled:hover {
   .adjust {
     margin-block: 0;
   }
+}
+
+.skyline .night,
+[data-theme="dark"] .skyline .day,
+[data-theme="dark"] .buildings use {
+  display: none;
+}
+[data-theme="dark"] .skyline .night {
+  display: inline;
+}
+[data-theme="dark"] .skyline .stars {
+  opacity: 0.95;
+}
+[data-theme="dark"] .skyline .clouds {
+  fill: #b7cdfc;
+  opacity: 0.16;
+}
+[data-theme="dark"] .skyline .buildings {
+  color: #14152a;
+}
+[data-theme="dark"] .skyline .monument {
+  fill: url(#floodlight);
+}
+[data-theme="dark"] .skyline .foreground {
+  fill: #0c1020;
+}
+[data-theme="dark"] .foreground > path[stroke] {
+  stroke: #0c1020;
+}
+[data-theme="dark"] .train {
+  color: #151731;
+}
+[data-theme="dark"] .train .carriage {
+  fill: #8688a5;
+}
+[data-theme="dark"] .train rect {
+  fill: #ffce7f;
+}
+[data-theme="dark"] .train rect:nth-of-type(3n) {
+  fill: #ffeab9;
 }

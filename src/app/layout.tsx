@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { themeInit } from "./theme";
 
 export const viewport: Viewport = {
-  themeColor: "#faf6eb",
+  themeColor: "#f9f5ed",
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
 };

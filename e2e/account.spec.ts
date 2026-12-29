@@ -51,8 +51,11 @@ test("a guest and two accounts keep separate logs across reload and sign-out", a
   };
   await page.getByLabel("Workout backdrop").selectOption("Delhi");
   await login("one");
+  await page.getByRole("button", { name: "Toggle light and dark theme" }).click();
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
   await expect(page.getByLabel("Workout backdrop")).toHaveValue("Bengaluru");
   await page.getByText(/Set up my profile/).click();
+  await expect(page.getByText("Save profile")).toHaveCSS("color", "rgb(37, 22, 15)");
   await page.getByLabel(/First name/).fill("Asha");
   await page.getByRole("combobox", { name: "Goal" }).selectOption("Stay active");
   await page.getByLabel("Days per week").fill("4");
@@ -68,6 +71,7 @@ test("a guest and two accounts keep separate logs across reload and sign-out", a
   await expect(page.getByRole("heading", { name: /Asha/ })).toBeVisible();
   await page.getByText("Sign out").click();
   await expect(page.getByLabel("Workout backdrop")).toHaveValue("Delhi");
+  await expect(page.getByLabel("Theme", { exact: true })).toHaveValue("dark");
   await login("two");
   await expect(page.getByText("Start workout")).toBeVisible();
   await expect(page.getByText(/Set up my profile/)).toBeVisible();

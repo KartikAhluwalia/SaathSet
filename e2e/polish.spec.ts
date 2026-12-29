@@ -57,6 +57,10 @@ test("leaving Meals stops the microphone without uploading the clip", async ({ p
   await page.goto("/#meals");
   await page.getByText("Add by voice").click();
   await expect(page.getByText("Listening to your voice…")).toBeVisible();
+  await page.getByRole("button", { name: "Toggle light and dark theme" }).click();
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+  await expect(page.getByText("Listening to your voice…")).toBeVisible();
+  await expect(page.locator("body")).not.toHaveAttribute("data-mic", "ended");
   await page.getByRole("link", { name: "Train", exact: true }).click();
   await expect(page.locator("body")).toHaveAttribute("data-mic", "ended");
   expect(uploads).toBe(0);

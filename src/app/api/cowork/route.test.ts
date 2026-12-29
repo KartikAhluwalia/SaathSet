@@ -44,7 +44,12 @@ it("plans across New Year and exports floating local calendar events", async () 
   const body = await file.text();
   expect(body.match(/BEGIN:VEVENT/g)).toHaveLength(3);
   expect(body).toContain("DTSTART:20261230T070000\r\nDTEND:20261230T073000");
-  expect(body).not.toContain("20261229");
+  // DTSTAMP records export time, which can itself be 29 December.
+  expect(body.match(/^DTSTART:.*$/gm)).toEqual([
+    "DTSTART:20261228T070000",
+    "DTSTART:20261230T070000",
+    "DTSTART:20270101T070000",
+  ]);
 });
 it("rejects unexpected origins, invalid times, bad Mondays and impossible requests", async () => {
   expect((await rpc("tools/list", {}, "https://other.example")).status).toBe(403);

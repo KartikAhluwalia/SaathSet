@@ -63,6 +63,9 @@ test("local model starts and releases the camera", async ({ page }) => {
   await page.getByText("Start camera").click();
   await expect(page.getByText("Move into view")).toBeVisible({ timeout: 20000 });
   expect(startupErrors).toEqual([]);
+  await page.getByRole("button", { name: "Toggle light and dark theme" }).click();
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
+  await expect(page.locator("body")).toHaveAttribute("data-streams", "1");
   await exercise.selectOption("squat");
   await expect(page.getByRole("heading", { name: "Squats" })).toBeVisible();
   await expect(page.getByText(/Can’t see one full leg/)).toBeVisible();
