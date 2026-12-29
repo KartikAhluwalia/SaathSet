@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { interpret } from "./commands";
+import { interpret, isCheckIn } from "./commands";
 import { initialSession, updateSession } from "./session";
 
 it("maps a translated or Hinglish command to the requested equipment", () => {
@@ -52,5 +52,37 @@ it("recognises completion variants once after a low energy adjustment", () => {
     "Don't mark the set complete",
   ]) {
     expect(interpret(phrase, short)).toBe("unknown");
+  }
+});
+
+it("routes planning details to review without dispatching exercise commands", () => {
+  for (const phrase of [
+    "I'm exhausted today.",
+    "I feel a bit low today",
+    "I've got 10min left",
+    "There are no dumbbells available",
+    "Set done, but I only have five minutes left.",
+    "Aaj thak gaya hoon, bench busy hai",
+    "Mera mann nahi hai aaj",
+    "मेरे पास सिर्फ दस मिनट हैं।",
+    "आज बहुत थक गई हूँ",
+    "आज मेरा मूड खराब है",
+    "जिम में बेंच खाली नहीं है",
+  ]) {
+    expect(interpret(phrase, initialSession)).toBe("unknown");
+    expect(isCheckIn(phrase), phrase).toBe(true);
+  }
+});
+it("keeps unrelated speech and ambiguous set commands out of the planner", () => {
+  for (const phrase of [
+    "Cancel",
+    "Hello there",
+    "Set done?",
+    "Don't log set",
+    "Set done and undo",
+    "",
+  ]) {
+    expect(interpret(phrase, initialSession)).toBe("unknown");
+    expect(isCheckIn(phrase)).toBe(false);
   }
 });

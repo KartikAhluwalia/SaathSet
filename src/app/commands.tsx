@@ -1,6 +1,6 @@
 import { Mic, Square } from "lucide-react";
-import { useState } from "react";
-import { interpret } from "../workout/commands";
+import { useEffect, useRef, useState } from "react";
+import { interpret, isCheckIn } from "../workout/commands";
 import { type Action, type Session, setCount } from "../workout/session";
 import { Recording } from "./feedback";
 import Planner from "./planner";
@@ -26,15 +26,20 @@ export default function Commands({
   checkIn,
 }: CommandProps & { quiet: () => void }) {
   const [draft, setDraft] = useState<string | null>(checkIn ? "" : null);
+  const [capture, setCapture] = useState(0);
+  const planner = useRef<HTMLFieldSetElement>(null);
+  useEffect(() => {
+    if (capture) planner.current?.scrollIntoView({ block: "nearest" });
+  }, [capture]);
   const canPlan = session.completed.length < (session.target ?? setCount);
   const mic = useRecorder(quiet, (transcript) => {
     const command = interpret(transcript, session);
     if (command === "log" || command === "swap" || command === "undo") dispatch(command);
-    else if (command === "unknown" && transcript && canPlan) {
-      setMessage(
-        `I heard “${transcript}”. No set logged. Try “set done” or review your check-in below.`,
-      );
-      if (draft === null) setDraft(transcript);
+    else if (command === "unknown" && canPlan && isCheckIn(transcript)) {
+      setDraft(transcript);
+      // Reset the previous preview even when a repeated recording has identical text.
+      setCapture((previous) => previous + 1);
+      setMessage("Check-in captured. Preview your adapted workout below.");
     } else setMessage((transcript ? `Heard “${transcript}”. ` : "") + hints[command]);
   });
   const { phase, start, send, cancel, recording, message, setMessage } = mic;
@@ -79,9 +84,9 @@ export default function Commands({
         </p>
       </div>
       {draft !== null && (
-        <fieldset className="plan-draft" disabled={phase !== "idle"}>
+        <fieldset ref={planner} className="plan-draft" disabled={phase !== "idle"}>
           <Planner
-            key={draft}
+            key={capture}
             session={session}
             dispatch={dispatch}
             draft={draft}

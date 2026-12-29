@@ -205,3 +205,68 @@ test("starting a coach cue cancels an unfinished command without uploading it", 
   await expect(page.getByText(/Voice needs a Sarvam key/)).toBeVisible();
   expect(uploads).toBe(0);
 });
+
+test("spoken constraints replace an open check-in and require preview and apply", async ({
+  page,
+}) => {
+  await fakeMic(page);
+  const hinglish = "Aaj thak gaya hoon, bench busy hai.";
+  const hindi = "मेरे पास दस मिनट हैं।";
+  const replies = [
+    hinglish,
+    hinglish,
+    hindi,
+    "Set done, but I only have five minutes left.",
+    "Hello there",
+  ];
+  const plans: string[] = [];
+  await page.route("**/api/command", (route) =>
+    route.fulfill({ json: { transcript: replies.shift() } }),
+  );
+  await page.route("**/api/plan", (route) => {
+    plans.push(route.request().postDataJSON().text);
+    return route.fulfill({ json: { minutes: 10, energy: "usual", equipment: "floor" } });
+  });
+  await page.goto("/");
+  await page.getByText("Check in before training").click();
+  const field = page.getByLabel("How’s today looking?");
+  const tap = (name: string) => page.getByRole("button", { name, exact: true }).click();
+  async function speak() {
+    await tap("Voice command");
+    await expect(page.getByText("Send now")).toBeVisible();
+    await page.waitForTimeout(350);
+    await tap("Send now");
+    await expect(page.getByText("Voice command", { exact: true })).toBeVisible();
+  }
+  await expect(field).toHaveValue("");
+  await speak();
+  await expect(field).toHaveValue(hinglish);
+  await expect(field).toBeInViewport();
+  await expect(
+    page.getByText("Check-in captured. Preview your adapted workout below.", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText(/No set logged/)).toHaveCount(0);
+  expect(plans).toEqual([]);
+  await field.fill("I have ten minutes and no bench.");
+  await tap("Preview plan");
+  await expect(page.getByText("Apply plan")).toBeVisible();
+  expect(plans).toEqual(["I have ten minutes and no bench."]);
+  await speak();
+  await expect(field).toHaveValue(hinglish);
+  await expect(page.getByText("Apply plan")).toHaveCount(0);
+  await speak();
+  await expect(field).toHaveValue(hindi);
+  await speak();
+  await expect(field).toHaveValue("Set done, but I only have five minutes left.");
+  await speak();
+  await expect(field).toHaveValue("Set done, but I only have five minutes left.");
+  expect(plans).toHaveLength(1);
+  await expect(page.getByLabel("Logged")).toHaveCount(0);
+  await expect(page.getByRole("listitem")).toHaveCount(3);
+  await expect(page.getByRole("heading", { name: "Dumbbell bench press" })).toBeVisible();
+  await tap("Preview plan");
+  await tap("Apply plan");
+  await expect(page.getByRole("heading", { name: "Dumbbell floor press" })).toBeVisible();
+  await expect(page.getByRole("listitem")).toHaveCount(2);
+  await expect(page.getByLabel("Logged")).toHaveCount(0);
+});
