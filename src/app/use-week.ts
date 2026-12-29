@@ -3,8 +3,9 @@ import type { Routine } from "../workout/routine";
 import { type Action, initialSession, updateSession } from "../workout/session";
 import { dateKey, type Log, readLog, today } from "../workout/week";
 import { useCloud } from "./cloud";
+import { guestKeys, storeLocal } from "./device";
 
-const key = "saathset.training.v1";
+const key = guestKeys.training;
 export function useWeek() {
   const cloud = useCloud();
   const [clock, setClock] = useState<Date | null>(null);
@@ -56,7 +57,7 @@ export function useWeek() {
     setLog(next);
     try {
       if (cloud) cloud.saveDay(day, next[day]);
-      else localStorage.setItem(key, JSON.stringify(next));
+      else storeLocal(key, JSON.stringify(next));
       setTemporary(false);
     } catch {
       setTemporary(true);

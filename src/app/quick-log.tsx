@@ -1,11 +1,12 @@
 import { Mic, X } from "lucide-react";
 import { useState } from "react";
 import { splitRecap } from "../workout/recap";
+import { guestKeys, storeLocal } from "./device";
 import { Recording } from "./feedback";
 import { useRecorder } from "./use-recorder";
 import "./quick-log.css";
 
-const welcomeKey = "saathset.welcome.v1";
+const welcomeKey = guestKeys.welcome;
 export function Welcome() {
   const [hidden, hide] = useState(() => {
     try {
@@ -25,8 +26,8 @@ export function Welcome() {
           <summary>Explore as a guest</summary>
           Train with a <a href="#train">voice coach</a>,{" "}
           <a href="#form">count reps on camera</a>, <a href="#meals">log a meal</a> or{" "}
-          <a href="#family">walk with family</a>. Write in your journal below. Sign in for
-          nutrition estimates, shared goals and <a href="#routine">trainer PDF import</a>.
+          <a href="#family">walk with family</a>. Try nutrition estimates, dictate a reflection
+          below or <a href="#routine">import a trainer’s PDF</a>.
         </details>
       </div>
       <button
@@ -35,7 +36,7 @@ export function Welcome() {
         onClick={() => {
           hide(true);
           try {
-            localStorage.setItem(welcomeKey, "seen");
+            storeLocal(welcomeKey, "seen");
           } catch {
             /* Session only */
           }
@@ -108,8 +109,8 @@ function Recap({ storageKey, guest }: { storageKey: string; guest: boolean }) {
         say("This day changed in another tab. Reopen Quick log before saving.");
         return false;
       }
-      if (next.length) localStorage.setItem(storageKey, JSON.stringify(next));
-      else localStorage.removeItem(storageKey);
+      if (next.length) storeLocal(storageKey, JSON.stringify(next));
+      else storeLocal(storageKey, null);
       store(next);
       return true;
     } catch {

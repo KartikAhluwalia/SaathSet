@@ -50,17 +50,32 @@ test("a guest and two accounts keep separate logs across reload and sign-out", a
     await expect(page.getByText("Cloud · Saved")).toBeVisible();
   };
   await page.getByLabel("Workout backdrop").selectOption("Delhi");
+  await page.getByText(/Set up my profile/).click();
+  await page.getByLabel(/First name/).fill("GuestName");
+  await page.getByRole("combobox", { name: "Goal" }).selectOption("Build muscle");
+  await page.getByLabel("Days per week").fill("3");
+  await page.getByLabel("Minutes per session").fill("30");
+  await page.getByRole("button", { name: "Save profile", exact: true }).click();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: /GuestName/ })).toBeVisible();
   await login("one");
   await page.getByRole("button", { name: "Toggle light and dark theme" }).click();
   await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
   await expect(page.getByLabel("Workout backdrop")).toHaveValue("Bengaluru");
   await page.getByText(/Set up my profile/).click();
-  await expect(page.getByText("Save profile")).toHaveCSS("color", "rgb(37, 22, 15)");
+  await expect(page.getByRole("button", { name: "Save profile", exact: true })).toHaveCSS(
+    "color",
+    "rgb(37, 22, 15)",
+  );
+  await expect(page.getByLabel(/First name/)).toHaveValue("");
+  await page.getByText("Review guest profile for import").click();
+  await expect(page.getByLabel(/First name/)).toHaveValue("GuestName");
+  expect(rows.size).toBe(0);
   await page.getByLabel(/First name/).fill("Asha");
   await page.getByRole("combobox", { name: "Goal" }).selectOption("Stay active");
   await page.getByLabel("Days per week").fill("4");
   await page.getByLabel("Minutes per session").fill("20");
-  await page.getByText("Save profile").click();
+  await page.getByRole("button", { name: "Save profile", exact: true }).click();
   await page.getByText("Start workout").click();
   await page.getByText("Log set 1").click();
   await page.getByText("Retry save").click();
@@ -72,6 +87,7 @@ test("a guest and two accounts keep separate logs across reload and sign-out", a
   await page.getByText("Sign out").click();
   await expect(page.getByLabel("Workout backdrop")).toHaveValue("Delhi");
   await expect(page.getByLabel("Theme", { exact: true })).toHaveValue("dark");
+  await expect(page.getByRole("heading", { name: /GuestName/ })).toBeVisible();
   await login("two");
   await expect(page.getByText("Start workout")).toBeVisible();
   await expect(page.getByText(/Set up my profile/)).toBeVisible();

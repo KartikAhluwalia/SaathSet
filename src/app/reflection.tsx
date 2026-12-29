@@ -1,7 +1,8 @@
 import type { ConversationAgent } from "@sarvam/voice-agents-sdk/browser";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { takeAudioFocus } from "./audio-focus";
-import { type Cloud, useCloud } from "./cloud";
+import { aiHeaders, assist, type Cloud, useCloud } from "./cloud";
+import { storeLocal } from "./device";
 import { AudioActivity, type Levels, Processing, Recording } from "./feedback";
 import { useRecorder } from "./use-recorder";
 import "./extras.css";
@@ -43,8 +44,27 @@ function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud | nul
     }
   });
   const [draft, review] = useState("");
+  const [insight, setInsight] = useState("");
+  const [thinking, think] = useState(false);
+  async function reflect() {
+    if (!note.trim() || thinking) return;
+    think(true);
+    setInsight("");
+    say("");
+    mic.setMessage("");
+    try {
+      const data = await assist(cloud, { action: "reflection", text: note.trim() });
+      if (typeof data.question !== "string" || !data.question.trim())
+        throw Error("Couldn’t prepare a question.");
+      setInsight(data.question);
+    } catch (error) {
+      say(error instanceof Error ? error.message : "Try again later.");
+    } finally {
+      think(false);
+    }
+  }
   const [message, say] = useState("");
-  const [config, configure] = useState<AgentConfig | null>(null);
+  const [config, configure] = useState<AgentConfig | null>();
   const [configFailed, setConfigFailed] = useState(false);
   const active = useRef<Call | null>(null);
   const levels = useRef<Levels>({ input: null, output: null });
@@ -55,8 +75,7 @@ function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud | nul
     review,
     25,
     async (blob, signal) => {
-      if (!cloud) throw new Error("Sign in to dictate.");
-      const data = await cloud.assist(blob, signal);
+      const data = await assist(cloud, blob, signal);
       if (!signal.aborted)
         say(
           data.degraded
@@ -78,10 +97,14 @@ function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud | nul
     say(reason);
   }, []);
   useEffect(() => {
-    if (!cloud) return;
     const controller = new AbortController();
-    fetch("/api/voice/config", { signal: controller.signal, cache: "no-store" })
+    fetch("/api/voice/config", {
+      headers: cloud ? {} : { "X-SaathSet-Guest": "1" },
+      signal: controller.signal,
+      cache: "no-store",
+    })
       .then((r) => {
+        if (!cloud && r.status === 403) return null;
         if (!r.ok) throw Error();
         return r.json();
       })
@@ -105,7 +128,7 @@ function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud | nul
     };
   }, [end, cloud]);
   async function start() {
-    if (!cloud || !config || active.current || mic.phase !== "idle") return;
+    if (!config || active.current || mic.phase !== "idle") return;
     const call: Call = {};
     active.current = call;
     call.release = takeAudioFocus(() => end("Call ended."));
@@ -115,9 +138,9 @@ function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud | nul
     call.timer = window.setTimeout(() => end("Two-minute call ended."), 120000);
     const failed = "Coach unavailable. Check microphone access or try later.";
     try {
-      const [sdk, Authorization] = await Promise.all([
+      const [sdk, headers] = await Promise.all([
         import("@sarvam/voice-agents-sdk/browser"),
-        cloud.authorization(),
+        aiHeaders(cloud),
       ]);
       if (active.current !== call) return;
       const audio = new sdk.BrowserAudioInterface();
@@ -134,7 +157,7 @@ function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud | nul
       const agent = new sdk.ConversationAgent({
         apiKey: "",
         baseUrl: `${location.origin}/api/voice/`,
-        customHeaders: { Authorization },
+        customHeaders: headers,
         audioInterface: audio,
         config: {
           ...config,
@@ -171,8 +194,9 @@ function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud | nul
   function save(value: string) {
     mic.setMessage("");
     try {
-      if (value) localStorage.setItem(storageKey, value);
-      else localStorage.removeItem(storageKey);
+      if (!value) setInsight("");
+      if (value) storeLocal(storageKey, value);
+      else storeLocal(storageKey, null);
       edit(value);
       say(value ? "Saved on this browser." : "Entry removed.");
     } catch {
@@ -186,9 +210,11 @@ function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud | nul
         Reflection
         <textarea
           value={note}
+          disabled={thinking}
           maxLength={1200}
           placeholder="What would you repeat or change next time?"
           onChange={(e) => {
+            setInsight("");
             edit(e.target.value);
             say("");
           }}
@@ -200,12 +226,29 @@ function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud | nul
           : "Anyone using this browser as a guest can read these notes. They stay here when you sign in."}{" "}
         Save before closing or changing dates.
       </small>
+      <button
+        type="button"
+        disabled={thinking || !note.trim() || !!status || mic.phase !== "idle"}
+        onClick={reflect}
+      >
+        {thinking ? (
+          <Processing text="Reading your reflection…" />
+        ) : (
+          "Suggest a reflection question"
+        )}
+      </button>
+      <small>
+        Requesting a question sends your written reflection to Sarvam. The question is not
+        saved.
+      </small>
+      {insight && <blockquote dir="auto">{insight}</blockquote>}
       <div className="recap-actions">
         <button type="button" disabled={!note.trim()} onClick={() => save(note.trim())}>
           Save reflection
         </button>
         <button
           type="button"
+          disabled={thinking}
           onClick={() => {
             if (window.confirm("Delete this reflection from this browser?")) save("");
           }}
@@ -213,83 +256,84 @@ function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud | nul
           Delete entry
         </button>
       </div>
-      {!cloud ? (
-        <p>Sign in to dictate a reflection or talk to the coach.</p>
+      <p>
+        Dictate sends audio to Sarvam when you finish or after 25 seconds. Cancel before then to
+        discard it.
+      </p>
+      {mic.phase === "idle" ? (
+        <button type="button" disabled={thinking || !!status || !!draft} onClick={mic.start}>
+          Dictate reflection
+        </button>
       ) : (
         <>
+          {mic.recording && (
+            <button type="button" onClick={mic.send}>
+              Finish dictation
+            </button>
+          )}
+          <button type="button" onClick={mic.cancel}>
+            Cancel dictation
+          </button>
+          <Recording mic={mic} processing="Preparing draft…" />
+        </>
+      )}
+      {draft && (
+        <>
+          <label>
+            Dictation draft
+            <textarea value={draft} onChange={(e) => review(e.target.value)} />
+          </label>
+          <button
+            type="button"
+            disabled={thinking || !draft.trim() || tooLong}
+            onClick={() => {
+              setInsight("");
+              edit([note, draft.trim()].filter(Boolean).join("\n"));
+              review("");
+              say("Added. Save your reflection to keep it.");
+            }}
+          >
+            Add to reflection
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              review("");
+              say("");
+            }}
+          >
+            Discard draft
+          </button>
+          {tooLong && <small>Shorten the combined entry to 1,200 characters.</small>}
+        </>
+      )}
+      {configFailed && (
+        <p role="alert">
+          Couldn’t check voice coach availability. Reopen the journal to retry.
+        </p>
+      )}
+      {config && (
+        <>
           <p>
-            Dictate sends audio to Sarvam when you finish or after 25 seconds. Cancel before
-            then to discard it.
+            Talk through your workout with a Sarvam voice agent. Calls stream audio to Sarvam
+            and may be recorded. Calls do not include your written note.
           </p>
-          {mic.phase === "idle" ? (
-            <button type="button" disabled={!!status || !!draft} onClick={mic.start}>
-              Dictate reflection
+          {status ? (
+            <button type="button" onClick={() => end("Call ended.")}>
+              End call
             </button>
           ) : (
-            <>
-              {mic.recording && (
-                <button type="button" onClick={mic.send}>
-                  Finish dictation
-                </button>
-              )}
-              <button type="button" onClick={mic.cancel}>
-                Cancel dictation
-              </button>
-              <Recording mic={mic} processing="Preparing draft…" />
-            </>
-          )}
-          {draft && (
-            <>
-              <label>
-                Dictation draft
-                <textarea value={draft} onChange={(e) => review(e.target.value)} />
-              </label>
-              <button
-                type="button"
-                disabled={!draft.trim() || tooLong}
-                onClick={() => {
-                  edit([note, draft.trim()].filter(Boolean).join("\n"));
-                  review("");
-                  say("Added. Save your reflection to keep it.");
-                }}
-              >
-                Add to reflection
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  review("");
-                  say("");
-                }}
-              >
-                Discard draft
-              </button>
-              {tooLong && <small>Shorten the combined entry to 1,200 characters.</small>}
-            </>
-          )}
-          {configFailed && (
-            <p role="alert">
-              Couldn’t check voice coach availability. Reopen the journal to retry.
-            </p>
-          )}
-          {config && (
-            <>
-              <p>
-                Talk through your workout with a Sarvam voice agent. Calls stream audio to
-                Sarvam and may be recorded. Your written note stays here.
-              </p>
-              {status ? (
-                <button type="button" onClick={() => end("Call ended.")}>
-                  End call
-                </button>
-              ) : (
-                <button type="button" disabled={mic.phase !== "idle"} onClick={start}>
-                  Talk to coach · 2 min
-                </button>
-              )}
-            </>
+            <button type="button" disabled={thinking || mic.phase !== "idle"} onClick={start}>
+              Talk to coach · 2 min
+            </button>
           )}
         </>
+      )}
+      {config === null && !configFailed && !cloud && (
+        <small>
+          Live calls need a guest-enabled coach. Sign in for account calls or use dictation
+          here.
+        </small>
       )}
       {status ? (
         since === undefined ? (

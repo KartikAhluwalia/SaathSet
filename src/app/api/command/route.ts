@@ -1,3 +1,5 @@
+import { quota } from "../quota";
+
 const maxBytes = 512 * 1024;
 
 export async function POST(request: Request) {
@@ -12,6 +14,8 @@ export async function POST(request: Request) {
   const audio = await request.blob();
   if (!audio.size || audio.size !== length || audio.size > maxBytes)
     return new Response(null, { status: 413 });
+  const blocked = await quota(request, "command");
+  if (blocked) return blocked;
   const data = new FormData();
   data.set("file", audio, `command.${format}`);
   data.set("model", "saaras:v4");

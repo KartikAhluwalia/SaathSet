@@ -1291,3 +1291,20 @@ dialog.weekly-report > button:enabled:hover {
 [data-theme="dark"] .train rect:nth-of-type(3n) {
   fill: #ffeab9;
 }
+
+.guest-data {
+  margin-top: var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0 12px;
+  color: var(--muted);
+}
+.delete-guest {
+  min-height: 44px;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: inherit;
+}

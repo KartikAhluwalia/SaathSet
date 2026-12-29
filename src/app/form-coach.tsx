@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { coachLanguages } from "../workout/cues";
 import { cameraCue, counter, type Move, moves, type Point } from "../workout/motion";
+import { storedProfile, useCloud } from "./cloud";
+import { guestCoach, rememberCoach } from "./device";
 import { Cue, Processing } from "./feedback";
 import { useVoice } from "./use-voice";
 import "./form-coach.css";
@@ -108,7 +110,10 @@ function Live({
   const canvas = useRef<HTMLCanvasElement>(null);
   const [running, show] = useState(false);
   const [stats, update] = useState(empty);
-  const [lang, choose] = useState(language ?? "en-IN");
+  const cloud = useCloud();
+  const [lang, choose] = useState(
+    () => (!cloud && guestCoach()?.language) || language || "en-IN",
+  );
   const reached = !!target && stats.reps >= target;
   const cueName = cameraCue(stats.reps, target, stats.cue);
   const voice = useVoice(`/api/coach?cue=${cueName}&lang=${lang}&tone=calm`, stats.reps);
@@ -298,7 +303,12 @@ function Live({
           <select
             aria-label="Voice language"
             value={lang}
-            onChange={(e) => choose(e.target.value)}
+            onChange={(e) => {
+              const next = e.target.value as keyof typeof coachLanguages;
+              choose(next);
+              if (!cloud)
+                rememberCoach(next, guestCoach()?.tone ?? storedProfile(null)?.tone ?? "buddy");
+            }}
           >
             {Object.entries(coachLanguages).map(([code, name]) => (
               <option key={code} value={code}>
@@ -309,6 +319,7 @@ function Live({
         </div>
       )}
       <Cue voice={voice} />
+      {voice.caption && <p lang={lang === "od-IN" ? "or-IN" : lang}>{voice.caption}</p>}
       {voice.error && <p role="alert">{voice.error}</p>}
     </>
   );
@@ -360,6 +371,8 @@ function Report({
   );
 }
 export default function FormCoach() {
+  const cloud = useCloud();
+  const [language] = useState(() => storedProfile(cloud)?.language);
   const [move, pick] = useState<Move>("squat");
   const [goal, setGoal] = useState("");
   const target = Number(goal) || undefined;
@@ -392,7 +405,7 @@ export default function FormCoach() {
       {live && <small> Switching exercises resets the count.</small>}
       <p className="camera-hint">{moves[move][1]}</p>
       {live ? (
-        <Live move={move} finish={finish} report={report} target={target} />
+        <Live language={language} move={move} finish={finish} report={report} target={target} />
       ) : (
         <>
           {status && (

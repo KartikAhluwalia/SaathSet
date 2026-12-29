@@ -1,18 +1,7 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-async function fakeMic(page: Page) {
-  await page.addInitScript(() => {
-    navigator.mediaDevices.getUserMedia = async () => {
-      const context = new AudioContext();
-      const output = context.createMediaStreamDestination();
-      const input = context.createConstantSource();
-      input.offset.value = 0;
-      input.connect(output);
-      input.start();
-      return output.stream;
-    };
-  });
-}
+import { fakeMic } from "./audio";
+
 test("record, switch and undo without sending anything on cancel", async ({ page }) => {
   await fakeMic(page);
   const replies = ["The bench is busy.", "Set done.", "Undo last set."];
@@ -34,6 +23,9 @@ test("record, switch and undo without sending anything on cancel", async ({ page
     await expect(page.getByRole("button", { name: next })).toBeVisible();
   }
   expect(calls).toBe(3);
+  await page.reload();
+  await expect(page.getByText("Log set 2")).toBeVisible();
+  await expect(page.getByText("Switch back to bench")).toBeVisible();
   await expect(page.getByRole("listitem").first()).toContainText("bench press");
 });
 
@@ -266,7 +258,27 @@ test("spoken constraints replace an open check-in and require preview and apply"
   await expect(page.getByRole("heading", { name: "Dumbbell bench press" })).toBeVisible();
   await tap("Preview plan");
   await tap("Apply plan");
+  await page.reload();
   await expect(page.getByRole("heading", { name: "Dumbbell floor press" })).toBeVisible();
   await expect(page.getByRole("listitem")).toHaveCount(2);
   await expect(page.getByLabel("Logged")).toHaveCount(0);
+});
+
+test("long dictated preferences remain editable before the 300-character request limit", async ({
+  page,
+}) => {
+  await fakeMic(page);
+  const transcript = `Gym machines ${"today ".repeat(50).trim()}`;
+  await page.route("**/api/command", (r) => r.fulfill({ json: { transcript } }));
+  await page.goto("/#routine");
+  await page.getByText("Speak preferences").click();
+  await expect(page.getByText("Transcribe", { exact: true })).toBeVisible();
+  await page.waitForTimeout(350);
+  await page.getByText("Transcribe", { exact: true }).click();
+  const note = page.getByLabel("What works today?");
+  await expect(note).toHaveValue(transcript);
+  await expect(page.getByText(/Shorten your request/)).toBeVisible();
+  await expect(page.getByText("Use my request")).toBeDisabled();
+  await note.fill("Gym machines today");
+  await expect(page.getByText("Use my request")).toBeEnabled();
 });

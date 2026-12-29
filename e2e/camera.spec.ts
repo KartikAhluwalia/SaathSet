@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { silentClip } from "./audio";
 
 test("permission denial keeps manual training available", async ({ page }) => {
   await page.addInitScript(() => {
@@ -141,4 +142,32 @@ test("camera unavailable allows a retry and navigation releases each new stream"
     await expect(page.locator("body")).toHaveAttribute("data-streams", "0");
     await page.getByRole("link", { name: /Camera rep counter/ }).click();
   }
+});
+
+test("standalone camera uses the saved language for spoken cues and captions", async ({
+  page,
+}) => {
+  await camera(page);
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "saathset.profile.v1",
+      JSON.stringify({
+        language: "ta-IN",
+        tone: "buddy",
+        goal: "Stay active",
+        days: 3,
+        minutes: 20,
+      }),
+    ),
+  );
+  await page.route("**/api/coach?*", (r) => {
+    expect(new URL(r.request().url()).searchParams.get("lang")).toBe("ta-IN");
+    return r.fulfill({ json: { caption: "வணக்கம்", audio: silentClip() } });
+  });
+  await page.goto("/#form");
+  await page.getByText("Start camera").click();
+  await expect(page.getByLabel("Voice language")).toHaveValue("ta-IN", { timeout: 20000 });
+  await page.getByText("Enable voice cues").click();
+  await expect(page.getByText("வணக்கம்")).toHaveAttribute("lang", "ta-IN");
+  await expect(page.getByText("Coach speaking…")).toBeVisible();
 });

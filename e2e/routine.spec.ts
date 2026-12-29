@@ -52,3 +52,19 @@ test("invalid minutes explain how to enable the routine", async ({ page }) => {
   await input.fill("15");
   await expect(page.getByText("Begin routine")).toBeEnabled();
 });
+
+test("equipment-only machine request survives review until home is explicitly selected", async ({
+  page,
+}) => {
+  await page.route("**/api/routine", (r) => r.fulfill({ json: { equipment: "Gym machines" } }));
+  await page.goto("/#routine");
+  await page.getByLabel("What works today?").fill("Use gym machines");
+  await page.getByText("Use my request").click();
+  await expect(page.getByText(/Check the selections/)).toBeVisible();
+  const location = page.getByLabel("Location");
+  const gear = page.getByLabel("Available equipment");
+  await expect(location).toHaveValue("Gym");
+  await expect(gear).toHaveValue("Gym machines");
+  await location.selectOption("Home");
+  await expect(gear).toHaveValue("Bodyweight");
+});

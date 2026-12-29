@@ -12,7 +12,9 @@ import {
   workoutCue,
 } from "../workout/cues";
 import { setCount } from "../workout/session";
+import { useCloud } from "./cloud";
 import Commands, { type CommandProps } from "./commands";
+import { guestCoach, rememberCoach } from "./device";
 import { Cue } from "./feedback";
 import Profile from "./profile";
 import { useVoice } from "./use-voice";
@@ -20,8 +22,10 @@ import { useVoice } from "./use-voice";
 export default function Coach({ session, dispatch, checkIn }: CommandProps) {
   const cue = workoutCue(session);
   const count = session.completed.length;
-  const [language, setLanguage] = useState<CoachLanguage>("en-IN");
-  const [tone, setTone] = useState<Tone>("buddy");
+  const cloud = useCloud();
+  const [initial] = useState(() => (cloud ? null : guestCoach()));
+  const [language, setLanguage] = useState<CoachLanguage>(initial?.language ?? "en-IN");
+  const [tone, setTone] = useState<Tone>(initial?.tone ?? "buddy");
   const voice = useVoice(`/api/coach?cue=${cue}&lang=${language}&tone=${tone}`, count);
   const action = { idle: "Replay cue", loading: "Cancel cue", playing: "Stop cue" }[
     voice.phase
@@ -83,7 +87,11 @@ export default function Coach({ session, dispatch, checkIn }: CommandProps) {
           <select
             aria-label="Coach style"
             value={tone}
-            onChange={(event) => setTone(event.target.value as Tone)}
+            onChange={(event) => {
+              const next = event.target.value as Tone;
+              setTone(next);
+              if (!cloud) rememberCoach(language, next);
+            }}
           >
             {Object.entries(tones).map(([code, label]) => (
               <option key={code} value={code}>
@@ -97,7 +105,11 @@ export default function Coach({ session, dispatch, checkIn }: CommandProps) {
           <select
             aria-label="Coach language"
             value={language}
-            onChange={(event) => setLanguage(event.target.value as CoachLanguage)}
+            onChange={(event) => {
+              const next = event.target.value as CoachLanguage;
+              setLanguage(next);
+              if (!cloud) rememberCoach(next, tone);
+            }}
           >
             {Object.entries(coachLanguages).map(([code, label]) => (
               <option key={code} value={code}>
@@ -122,6 +134,7 @@ export default function Coach({ session, dispatch, checkIn }: CommandProps) {
         language={language}
         tone={tone}
         apply={(p) => {
+          if (!cloud && guestCoach()) return;
           setLanguage(p.language);
           setTone(p.tone);
         }}

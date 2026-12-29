@@ -1,18 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-async function fakeMic(page: Page) {
-  await page.addInitScript(() => {
-    navigator.mediaDevices.getUserMedia = async () => {
-      const context = new AudioContext();
-      const output = context.createMediaStreamDestination();
-      const input = context.createConstantSource();
-      input.offset.value = 0;
-      input.connect(output);
-      input.start();
-      return output.stream;
-    };
-  });
-}
+import { fakeMic } from "./audio";
 
 test("dictation stays editable and a failed call leaves the journal available", async ({
   page,
@@ -27,9 +15,29 @@ test("dictation stays editable and a failed call leaves the journal available", 
     r.fulfill({ json: { org_id: "org", workspace_id: "work", app_id: "app" } }),
   );
   let calls = 0;
+  let ended = false;
+  await page.routeWebSocket("wss://coach.invalid/**", (socket) => {
+    socket.onMessage((data) => {
+      if (typeof data !== "string") return;
+      const message = JSON.parse(data);
+      if (message.type === "client.action.interaction_start") {
+        socket.send(
+          JSON.stringify({
+            type: "server.action.interaction_connected",
+            interaction_id: "local",
+          }),
+        );
+      }
+    });
+    socket.onClose(() => {
+      ended = true;
+    });
+  });
   await page.route("**/api/voice/orgs/org/workspaces/work/apps/app/url**", (r) => {
     calls++;
     expect(r.request().headers().authorization).toBe("Bearer mock");
+    if (calls === 2)
+      return r.fulfill({ json: { url: "wss://coach.invalid/session", reference_id: "local" } });
     return r.fulfill({ status: 503, body: "offline" });
   });
   await page.route("**/auth/v1/**", (r) =>
@@ -76,29 +84,38 @@ test("dictation stays editable and a failed call leaves the journal available", 
   await page.getByText("Training journal").click();
   await page.getByText("Training journal").click();
   await expect(note).toHaveValue("Seven squats.");
+  await page.reload();
+  await expect(page.getByText("Cloud · Saved")).toBeVisible();
+  await page.getByText("Training journal").click();
+  await expect(note).toHaveValue("Seven squats.");
   expect(clips).toBe(1);
   expect(calls).toBe(0);
   await page.getByText(/Talk to coach/).click();
   await expect(page.getByText(/Coach unavailable|Call ended/)).toBeVisible();
   expect(calls).toBe(1);
+  await page.getByText(/Talk to coach/).click();
+  await expect(page.getByText("Listening…", { exact: true })).toBeVisible();
+  await page.getByText("End call", { exact: true }).click();
+  await expect(page.getByText("Call ended.", { exact: true })).toBeVisible();
+  await expect.poll(() => ended).toBe(true);
+  expect(calls).toBe(2);
   await expect(note).toHaveValue("Seven squats.");
 });
 
-test("guest reflections survive reload, can be deleted and make no voice requests", async ({
+test("guest reflections survive reload, can be deleted and make no uploads without consent", async ({
   page,
 }) => {
   const requests: string[] = [];
   page.on("request", (r) => {
-    if (/\/api\/(assist|voice)/.test(r.url())) requests.push(r.url());
+    if (/\/api\/(assist|voice)/.test(r.url()) && !r.url().endsWith("/voice/config"))
+      requests.push(r.url());
   });
   await page.goto("/");
   const journal = page.getByText("Training journal", { exact: true });
   await journal.click();
   const note = page.getByRole("textbox", { name: "Reflection", exact: true });
   await expect(page.getByText(/Anyone using this browser as a guest/)).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: /Dictate reflection|Talk to coach/ }),
-  ).toHaveCount(0);
+  await expect(page.getByText("Dictate reflection")).toBeVisible();
   await note.fill("Guest workout");
   await page.getByText("Save reflection").click();
   await page.reload();

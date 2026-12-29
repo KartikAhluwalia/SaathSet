@@ -19,6 +19,7 @@ import { useCloud } from "./cloud";
 import Coach from "./coach";
 import Completion from "./completion";
 import Dashboard from "./dashboard";
+import { clearGuest, storageFailure, writable } from "./device";
 import Sunrise from "./sunrise";
 import ThemePicker from "./theme-picker";
 import { useWeek } from "./use-week";
@@ -267,6 +268,7 @@ function Workout() {
           </div>
         </div>
       )}
+      {!cloud && <GuestData temporary={temporary} />}
       <nav className="dock" aria-label="Main">
         <a
           href="#today"
@@ -289,5 +291,43 @@ function Workout() {
         </a>
       </nav>
     </main>
+  );
+}
+
+function GuestData({ temporary }: { temporary: boolean }) {
+  const [available, setAvailable] = useState(writable);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const fail = () => setAvailable(false);
+    window.addEventListener(storageFailure, fail);
+    return () => window.removeEventListener(storageFailure, fail);
+  }, []);
+  function clear() {
+    if (
+      !window.confirm(
+        "Delete all guest workouts, meals, recipes, profile, notes and preferences on this device? This also resets the device theme. Account data stays separate.",
+      )
+    )
+      return;
+    try {
+      clearGuest();
+      window.location.reload();
+    } catch {
+      setFailed(true);
+    }
+  }
+  return (
+    <div className="guest-data">
+      <small>
+        {failed
+          ? "Couldn’t clear all guest data. Check browser storage."
+          : available && !temporary
+            ? "Your progress is saved on this device. Sign in to sync across devices."
+            : "Browser storage unavailable. Changes may be temporary."}
+      </small>
+      <button className="delete-guest" type="button" onClick={clear}>
+        Delete guest data
+      </button>
+    </div>
   );
 }

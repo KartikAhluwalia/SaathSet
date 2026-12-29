@@ -188,7 +188,7 @@ other account and prepare Hindi audio (Mayura and Bulbul). Verify replacement, r
 and disconnect. Saaras translates recorded input to English. Only the latest text per
 direction is kept in the database. AI tools send text to Sarvam on request.
 
-Sign in and open Build a routine → Import a trainer’s sheet. Choose a non-sensitive
+As a guest and again with an account, open Build a routine → Import a trainer’s sheet. Choose a non-sensitive
 PDF, JPEG or PNG up to 3 MB. Check no upload happens until Read sheet. The entire
 file goes to Document AI. Compare the first session with the original. Only six
 distinct exercises are supported. Check names, 1–4 sets and a single rep target.
@@ -203,7 +203,7 @@ Live API access, costs and voice quality require manual verification.
 ## Meals · Patch 21
 
 Run supabase/migrations/20261228000100_kitchen.sql once after the family and notes migrations.
-Guest entries are browser-local and shared across guests on that browser. Signed-in history shows
+Run the [guest parity checks](GUEST-PARITY.md) before a demo. Guest entries are browser-local and shared across guests on that browser. Signed-in history shows
 the most recent 50 private entries. A shared recipe is a separate copy, one per connection per
 sender. Stop sharing or disconnect to remove it. Deleting a private entry does not retract copies.
 

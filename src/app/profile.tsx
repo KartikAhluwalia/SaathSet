@@ -7,11 +7,11 @@ import {
   readFields,
   readProfile,
 } from "../workout/profile";
-import { useCloud } from "./cloud";
+import { profileKey as key, storedProfile, useCloud } from "./cloud";
+import { guestKeys, storeLocal } from "./device";
 import { Processing, Recording } from "./feedback";
 import { useRecorder } from "./use-recorder";
 
-const key = "saathset.profile.v1";
 type Props = Preferences & {
   onProfile?: (p: Data | null) => void;
   apply: (p: Preferences) => void;
@@ -23,17 +23,11 @@ export default function Profile(props: Props) {
   const [open, setOpen] = useState(false);
   const initial = useRef(props);
   useEffect(() => {
-    try {
-      const p = cloud
-        ? cloud.profile
-        : readProfile(JSON.parse(localStorage.getItem(key) ?? "null"));
-      if (p) {
-        setSaved(p);
-        initial.current.apply(p);
-        initial.current.onProfile?.(p);
-      }
-    } catch {
-      /* Private browsing can disable storage. */
+    const p = storedProfile(cloud);
+    if (p) {
+      setSaved(p);
+      initial.current.apply(p);
+      initial.current.onProfile?.(p);
     }
   }, [cloud]);
   return (
@@ -81,6 +75,7 @@ function Editor({
   const cloud = useCloud();
   const dialog = useRef<HTMLDialogElement>(null);
   const [bio, setBio] = useState("");
+  const [local] = useState(() => (cloud && !saved ? storedProfile(null) : null));
   const [draft, setDraft] = useState<Partial<Data>>(saved ?? { language, tone });
   const [notice, setNotice] = useState("");
   const [guide, setGuide] = useState(false);
@@ -148,8 +143,15 @@ function Editor({
   function commit(p: Data | null) {
     try {
       if (cloud) cloud.saveProfile(p);
-      else if (p) localStorage.setItem(key, JSON.stringify(p));
-      else localStorage.removeItem(key);
+      else if (p) storeLocal(key, JSON.stringify(p));
+      else storeLocal(key, null);
+      if (!cloud) {
+        try {
+          storeLocal(guestKeys.coach, null);
+        } catch {
+          /* Profile write succeeded. */
+        }
+      }
       save(p);
     } catch {
       setNotice("Browser storage is unavailable. Changes weren’t saved.");
@@ -167,6 +169,20 @@ function Editor({
         Speak, type or fill in the fields yourself.{" "}
         {cloud ? "Saved to your account." : "Saved on this browser only."}
       </p>
+      {local && (
+        <button
+          type="button"
+          disabled={locked}
+          onClick={() => {
+            setDraft(local);
+            setNotice(
+              "Review the guest profile below. Save profile to copy only these fields to your account.",
+            );
+          }}
+        >
+          Review guest profile for import
+        </button>
+      )}
       <textarea
         aria-label="Introduction"
         maxLength={300}

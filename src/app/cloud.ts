@@ -3,6 +3,7 @@ import { createContext, useContext } from "react";
 import { type Profile, readProfile } from "../workout/profile";
 import { type Session, setCount } from "../workout/session";
 import { readLog } from "../workout/week";
+import { guestKeys } from "./device";
 
 export type Sync = "Saving…" | "Saved" | "Unsaved";
 type Write = () => PromiseLike<{ error: unknown }>;
@@ -91,22 +92,6 @@ export async function loadCloud(
       if (!token) throw Error();
       return `Bearer ${token}`;
     },
-    async assist(body: Blob | Record<string, string>, signal?: AbortSignal) {
-      const authorization = await store.authorization();
-      const res = await fetch("/api/assist", {
-        signal,
-        method: "POST",
-        headers: { Authorization: authorization },
-        body: body instanceof Blob ? body : JSON.stringify(body),
-      });
-      if (!res.ok)
-        throw Error(
-          res.status === 429
-            ? "Hourly limit reached. Try later."
-            : "Request failed. Try again later.",
-        );
-      return res.json();
-    },
     family(op: string, token?: string) {
       return db.rpc("family_action", { op, token: token ?? null });
     },
@@ -148,4 +133,41 @@ export type Cloud = Awaited<ReturnType<typeof loadCloud>>;
 export const CloudContext = createContext<Cloud | null>(null);
 export function useCloud() {
   return useContext(CloudContext);
+}
+
+export const profileKey = guestKeys.profile;
+export function storedProfile(cloud: Cloud | null) {
+  if (cloud) return cloud.profile;
+  try {
+    return readProfile(JSON.parse(localStorage.getItem(profileKey) ?? "null"));
+  } catch {
+    return null;
+  }
+}
+
+export async function aiHeaders(cloud: Cloud | null): Promise<Record<string, string>> {
+  return cloud ? { Authorization: await cloud.authorization() } : { "X-SaathSet-Guest": "1" };
+}
+export async function assist(
+  cloud: Cloud | null,
+  body: Blob | Record<string, string | string[]>,
+  signal?: AbortSignal,
+) {
+  const headers = await aiHeaders(cloud);
+  if (!(body instanceof Blob)) headers["Content-Type"] = "application/json";
+  const res = await fetch("/api/assist", {
+    signal,
+    method: "POST",
+    headers,
+    body: body instanceof Blob ? body : JSON.stringify(body),
+  });
+  if (!res.ok)
+    throw Error(
+      res.status === 429
+        ? "Usage limit reached. Try again later."
+        : res.status === 422
+          ? "Couldn’t interpret that input. Review it and try again."
+          : "Request failed. Try again later.",
+    );
+  return res.json();
 }

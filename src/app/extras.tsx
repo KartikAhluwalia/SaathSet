@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { coachLanguages } from "../workout/cues";
 import { library, type Options, type Routine } from "../workout/routine";
 import { fromSheet, type Row } from "../workout/sheet";
-import { useCloud } from "./cloud";
+import { assist, storedProfile, useCloud } from "./cloud";
 import { Playback, Processing, Recording } from "./feedback";
 import { useRecorder } from "./use-recorder";
 import "./extras.css";
@@ -61,16 +61,16 @@ export function Sheet({
   function change(index: number, patch: Partial<Row>) {
     editRows(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
   }
-  if (!cloud) return <small>Sign in to import a trainer’s PDF or photo.</small>;
+
   async function scan() {
-    if (!file || !cloud) return;
+    if (!file) return;
     setRetry(false);
     wait(true);
     say("Reading your workout sheet…");
     preview("");
     editRows([]);
     try {
-      const data = await cloud.assist(file);
+      const data = await assist(cloud, file);
       preview(data.text);
       editRows(data.rows ?? []);
       say(
@@ -210,16 +210,17 @@ export function Sheet({
   );
 }
 
-export function Notes({ pair, name }: { pair: string; name: string }) {
+export function Notes({ pair, name }: { pair?: string; name: string }) {
   const cloud = useCloud();
   const [draft, edit] = useState("");
   const [saved, set] = useState<{ mine: string | null; theirs: string | null }>();
-  const [lang, choose] = useState<string>(cloud?.profile?.language ?? "en-IN");
+  const [lang, choose] = useState<string>(() => storedProfile(cloud)?.language ?? "en-IN");
   const [notice, say] = useState("");
   const [busy, wait] = useState("");
   const [clip, play] = useState<{ caption: string; audio: string }>();
   const [suggestion, suggest] = useState("");
   function change(v: string) {
+    play(undefined);
     edit(v);
     say("");
     suggest("");
@@ -240,9 +241,9 @@ export function Notes({ pair, name }: { pair: string; name: string }) {
     rewrite: "Finding warmer wording…",
     tone: "Checking tone…",
   }[busy];
-  if (!cloud) return null;
+
   async function act(action: string) {
-    if (!cloud || busy) return;
+    if (busy) return;
     mic.setMessage("");
     wait(action);
     say("");
@@ -250,6 +251,7 @@ export function Notes({ pair, name }: { pair: string; name: string }) {
     suggest("");
     try {
       if (action === "send" || action === "read" || action === "remove") {
+        if (!cloud || !pair) return;
         const { data, error } = await cloud.note(
           pair,
           action === "read" ? undefined : action === "remove" ? "" : draft.trim(),
@@ -262,9 +264,9 @@ export function Notes({ pair, name }: { pair: string; name: string }) {
         }
         return;
       }
-      const out = await cloud.assist({
+      const out = await assist(cloud, {
         action,
-        text: action === "listen" ? (saved?.theirs ?? "") : draft,
+        text: action === "listen" && pair ? (saved?.theirs ?? "") : draft,
         lang,
       });
       if (action === "listen") play(out);
@@ -289,30 +291,36 @@ export function Notes({ pair, name }: { pair: string; name: string }) {
     <details
       className="extras"
       onToggle={(e) => {
-        if (e.currentTarget.open && !locked) void act("read");
+        if (pair && e.currentTarget.open && !locked) void act("read");
         else if (!e.currentTarget.open) {
           play(undefined);
           if (mic.phase !== "idle") mic.cancel();
         }
       }}
     >
-      <summary>Notes with {name}</summary>
-      <p>
-        Only your latest note each is kept. Disconnecting clears both. Refresh to check for
-        replies.
-      </p>
-      <button type="button" disabled={locked} onClick={() => act("read")}>
-        Refresh notes
-      </button>
-      {saved && !saved.theirs && !busy && (
-        <p>No note from {name} yet. Send a few words about their week.</p>
+      <summary>{pair ? `Notes with ${name}` : "Draft encouragement"}</summary>
+      {pair && (
+        <>
+          <p>
+            Only your latest note each is kept. Disconnecting clears both. Refresh to check for
+            replies.
+          </p>
+          <button type="button" disabled={locked} onClick={() => act("read")}>
+            Refresh notes
+          </button>
+          {saved && !saved.theirs && !busy && (
+            <p>No note from {name} yet. Send a few words about their week.</p>
+          )}
+        </>
       )}
       {saved?.theirs && (
+        <blockquote key={saved.theirs}>
+          <small>From {name}</small>
+          <span dir="auto">{saved.theirs}</span>
+        </blockquote>
+      )}
+      {(saved?.theirs || (!pair && draft.trim())) && (
         <>
-          <blockquote key={saved.theirs}>
-            <small>From {name}</small>
-            <span dir="auto">{saved.theirs}</span>
-          </blockquote>
           <label>
             Listen in
             <select
@@ -339,7 +347,7 @@ export function Notes({ pair, name }: { pair: string; name: string }) {
                 {clip.caption}
               </p>
               <Playback
-                label={`Note from ${name}`}
+                label={pair ? `Note from ${name}` : "Draft playback"}
                 lang={lang === "od-IN" ? "or-IN" : lang}
                 src={`data:audio/wav;base64,${clip.audio}`}
               />
@@ -359,7 +367,7 @@ export function Notes({ pair, name }: { pair: string; name: string }) {
         </>
       )}
       <label>
-        English note
+        {cloud && !pair ? "Draft in English" : "English note"}
         <textarea
           value={draft}
           disabled={locked}
@@ -406,14 +414,23 @@ export function Notes({ pair, name }: { pair: string; name: string }) {
       <div role="status">
         {activity ? <Processing text={activity} /> : mic.message || notice}
       </div>
-      <button
-        type="button"
-        className="log"
-        disabled={locked || !draft.trim() || !saved}
-        onClick={() => act("send")}
-      >
-        {saved?.mine ? "Replace my note" : "Send note"}
-      </button>
+      {pair ? (
+        <button
+          type="button"
+          className="log"
+          disabled={locked || !draft.trim() || !saved}
+          onClick={() => act("send")}
+        >
+          {saved?.mine ? "Replace my note" : "Send note"}
+        </button>
+      ) : (
+        <small>
+          Draft only.{" "}
+          {cloud
+            ? "Open a connected member’s notes to send."
+            : "Sign in and connect a family member to send. Copy your draft before leaving."}
+        </small>
+      )}
     </details>
   );
 }

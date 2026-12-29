@@ -57,14 +57,18 @@ export default function Circle() {
   }, [run]);
   if (!cloud)
     return (
-      <p className="family-guest">
-        Sign in to share weekly goals and send encouragement. Anyone can join a walk with your
-        link.
-      </p>
+      <section className="circle">
+        <Notes name="your family" />
+        <p className="family-guest">
+          Sign in for invitations, private goals and messages. Anyone can join a walk with your
+          link.
+        </p>
+      </section>
     );
   return (
     <section className="circle">
       <h2>Family goals</h2>
+      <Notes name="your family" />
       <p>
         Each connection shares both people’s profile names, fitness goals, weekly targets and
         completed day counts (Mon–Sun, IST). Either person can disconnect.

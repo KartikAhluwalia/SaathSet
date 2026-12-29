@@ -4,6 +4,7 @@ import { ChevronDown, MapPin } from "lucide-react";
 import { useEffect, useState } from "react";
 import { type Session, setCount } from "../workout/session";
 import { useCloud } from "./cloud";
+import { guestKeys, storeLocal } from "./device";
 
 // Positions are fractions of the set log, not a clock or the user's location.
 const light = [
@@ -216,7 +217,7 @@ export default function Sunrise({
   const [city, setCity] = useState("Bengaluru");
   useEffect(() => {
     try {
-      const v = cloud ? cloud.city : localStorage.getItem("saathset.city");
+      const v = cloud ? cloud.city : localStorage.getItem(guestKeys.city);
       if (v === "Delhi" || v === "Text only") setCity(v);
     } catch {
       /* Optional preference */
@@ -233,7 +234,7 @@ export default function Sunrise({
             setCity(event.target.value);
             try {
               if (cloud) cloud.saveCity(event.target.value);
-              else localStorage.setItem("saathset.city", event.target.value);
+              else storeLocal(guestKeys.city, event.target.value);
             } catch {
               /* Optional preference */
             }

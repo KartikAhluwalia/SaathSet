@@ -1,7 +1,7 @@
 import { ArrowUpRight, Camera, Check, Mic, Timer } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { cameraMove } from "../workout/motion";
-import { type Profile, readProfile } from "../workout/profile";
+import type { Profile } from "../workout/profile";
 import {
   alternatives,
   build,
@@ -21,7 +21,7 @@ import {
   split,
 } from "../workout/routine";
 import { dateKey, finished, type Log, today, weekOf } from "../workout/week";
-import { useCloud } from "./cloud";
+import { assist, storedProfile, useCloud } from "./cloud";
 import Completion from "./completion";
 import { Sheet } from "./extras";
 import { Processing, Recording } from "./feedback";
@@ -86,8 +86,10 @@ function Builder({
   const [notice, say] = useState("");
   const [waiting, wait] = useState(false);
   const mic = useRecorder(() => {}, write, 10);
+  const tooLong = note.trim().length > 300;
   function update(change: Partial<Options>) {
     const next = { ...o, ...change };
+    if (!change.place && change.equipment === "Gym machines") next.place = "Gym";
     if (next.place === "Home" && next.equipment === "Gym machines")
       next.equipment = "Bodyweight";
     set(next);
@@ -166,14 +168,19 @@ function Builder({
             )}
             <button
               type="button"
-              disabled={waiting || !note.trim() || mic.phase !== "idle"}
+              disabled={waiting || tooLong || !note.trim() || mic.phase !== "idle"}
               onClick={interpret}
             >
               {waiting ? <Processing text="Reading preferences…" /> : "Use my request"}
             </button>
           </div>
           <Recording mic={mic} />
-          <small aria-live="polite">{mic.phase === "idle" && (mic.message || notice)}</small>
+          <small aria-live="polite">
+            {mic.phase === "idle" &&
+              (tooLong
+                ? "Shorten your request to 300 characters before sending."
+                : mic.message || notice)}
+          </small>
           <fieldset disabled={waiting} className="routine-grid">
             <Picker
               label="Location"
@@ -383,6 +390,13 @@ function Active({
                 {swap && !replacements.length && (
                   <p>No other exercises match this equipment and movement.</p>
                 )}
+                {name && replacements.length > 1 && (
+                  <Alternative
+                    key={JSON.stringify([name, replacements])}
+                    name={name}
+                    choices={replacements.map((m) => m.name)}
+                  />
+                )}
                 {replacements.map((m) => (
                   <button
                     type="button"
@@ -469,15 +483,7 @@ export default function RoutinePanel({
   save: (r: Routine | null) => void;
 }) {
   const cloud = useCloud();
-  const [profile] = useState(() => {
-    try {
-      return cloud
-        ? cloud.profile
-        : readProfile(JSON.parse(localStorage.getItem("saathset.profile.v1") ?? "null"));
-    } catch {
-      return null;
-    }
-  });
+  const [profile] = useState(() => storedProfile(cloud));
   const r = today(log, clock).routine;
   const count = weekOf(clock).filter(
     (d) => dateKey(d) < dateKey(clock) && finished(log[dateKey(d)]),
@@ -513,5 +519,38 @@ export default function RoutinePanel({
         <Builder profile={profile} count={count} save={save} />
       )}
     </section>
+  );
+}
+
+function Alternative({ name, choices }: { name: string; choices: string[] }) {
+  const cloud = useCloud();
+  const [busy, wait] = useState(false);
+  const [message, say] = useState("");
+  async function suggest() {
+    wait(true);
+    say("");
+    try {
+      const data = await assist(cloud, { action: "alternative", text: name, choices });
+      if (!choices.includes(data.name)) throw Error("Choose an alternative below.");
+      say(`Suggested · ${data.name}. Select it below to switch.`);
+    } catch (error) {
+      say(error instanceof Error ? error.message : "Choose an alternative below.");
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <div>
+      <button type="button" disabled={busy} onClick={suggest}>
+        Suggest a similar exercise
+      </button>
+      <small role="status">
+        {busy ? (
+          <Processing text="Comparing movements…" />
+        ) : (
+          message || "Sends only the exercise names to Sarvam."
+        )}
+      </small>
+    </div>
   );
 }

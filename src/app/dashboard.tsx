@@ -93,9 +93,7 @@ export default function Dashboard({
             <ArrowUpRight size={18} />
           </a>
         </div>
-        {cloud && !routine && (
-          <small>Import a trainer’s PDF or photo in the routine builder.</small>
-        )}
+        {!routine && <small>Import a trainer’s PDF or photo in the routine builder.</small>}
       </section>
       <section className="tracker">
         <div className="week-title">

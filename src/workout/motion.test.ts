@@ -1,5 +1,8 @@
 import { expect, it } from "vitest";
 import { cameraCue, cameraMove, counter, type Move, observe, type Point } from "./motion";
+import { defaults, record } from "./routine";
+import { fromSheet, readRows } from "./sheet";
+import { finished, readLog } from "./week";
 
 function sample(move: Move, away: boolean, right = false) {
   const p: Point[] = [];
@@ -154,4 +157,28 @@ it("distinguishes wall and floor positions and ignores shallow push-ups", () => 
   const partial = sample("push", false);
   partial[13] = { x: 0.4, y: 0.55 };
   expect(observe("push", partial, 1).phase).toBe("between");
+});
+
+it("maps plural presses from a sheet through a counted cycle and saved routine", () => {
+  const routine = fromSheet(
+    readRows([{ name: "Standing dumbbell presses", sets: 1, reps: 1 }]),
+    defaults(null, 0),
+  );
+  if (!routine) throw Error("Unmapped sheet");
+  const move = cameraMove(routine.names[0] ?? "");
+  expect(move).toBe("press");
+  expect(cameraMove("Dumbbell bench press")).toBeUndefined();
+  if (!move) throw Error();
+  const tick = counter(move);
+  let reps = 0;
+  for (const [i, away] of [false, false, true, true, false, false].entries())
+    reps = tick(sample(move, away), 1, (i + 1) * 120).reps;
+  expect(reps).toBe(1);
+  const day = "2026-12-29";
+  const log = {
+    [day]: { active: "bench", completed: [], routine: record(routine, reps, 5, 1000) },
+  };
+  const saved = readLog(JSON.parse(JSON.stringify(log)))[day];
+  expect(saved?.routine?.entries[0]?.reps).toBe(1);
+  expect(finished(saved)).toBe(true);
 });

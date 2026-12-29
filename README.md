@@ -31,10 +31,10 @@ A rigid plan can fall apart when equipment is busy, time runs short or the perso
 
 | Area | Guest | With an account and configured services |
 | --- | --- | --- |
-| Today | Bengaluru and Delhi illustrations, System/Light/Dark themes, profile, Quick log, journal and weekly recap | Separate cloud workouts and profile, journal dictation and live reflection coach |
-| Train | Press session, check-in, voice commands, coach, manual builder, substitutions, rest timer, camera counts and completion PNG | Import one trainer session from a PDF or photo and review each target |
-| Meals | Type or dictate meals and recipes into local history | Portion-based macro estimates, recipe formatting, pantry suggestion and opt-in recipe sharing |
-| Family | Share a walk timer with optional weekly count | Connect by invitation, view progress and exchange encouragement with tone, rewrite, translation and playback tools |
+| Today | City, theme, profile, Quick log, journal dictation, reflection questions and weekly recap | Cloud workouts and profile. Guest live coach requires a bounded agent. |
+| Train | Check-in, commands, coach, custom routines, reviewed PDF or photo import, exercise suggestions, camera and achievement cards | Saved workouts sync after refresh |
+| Meals | Type or dictate meals, estimate macros, format recipes and use From my kitchen. Save locally. | Cloud history and opt-in recipe sharing |
+| Family | Prepare, translate and hear encouragement drafts. Share a walk link with an optional weekly count. | Invitations, private goals, progress and sent notes |
 | Scheduling | Weekly recap → Cowork prompt and optional MCP schedule | Calendar permissions belong to Cowork. Paid audio recap is limited to the configured owner. |
 
 The interface is in English. English, Hindi and Kannada have authored coach lines. Bengali, Gujarati, Malayalam, Marathi, Odia, Punjabi, Tamil and Telugu use translated coach lines. Family playback offers the same eleven choices. Voice commands request English transcription or translation. Recognition of a particular mixed-language phrase depends on the provider. Live agent languages depend on the configured agent.
@@ -57,7 +57,7 @@ flowchart TD
     UI --> R["TypeScript workout rules"]
     R --> L["Exercise selection, swaps and set history"]
     UI -->|Camera frames| P["Local MediaPipe pose tracker"]
-    API -->|Signed-in requests| F["Document AI, Dictate, Prism, translation and recipe tools"]
+    API -->|Quota-checked requests| F["Document AI, Dictate, Prism, translation and recipe tools"]
     API -->|Call authorisation| V["Voice Agents"]
     UI -->|Signed audio connection| V
     API -->|Owner only| T["Content Studio dubbing"]
@@ -74,7 +74,7 @@ flowchart TD
 
 ### Sarvam integration evidence
 
-The repository implements 105B Conversations and Qwen through Token Factory, Prism, Saaras, Bulbul, Dictate, Mayura, Document AI, Voice Agents and Content Studio. Tests verify local contracts with provider fixtures. The read-only Cowork MCP and calendar handlers run locally. Live Sarvam responses, deployed account policies and external connector calls require separate checks. See [the integration matrix](SARVAM-INTEGRATIONS.md) for the evidence and limits for each product.
+The repository implements 105B Conversations and Qwen through Token Factory, Prism, Saaras, Bulbul, Dictate, Mayura, Document AI, Voice Agents and Content Studio. Tests verify local contracts with provider fixtures. The read-only Cowork MCP and calendar handlers run locally. A live [guest pantry check](GUEST-PARITY.md) verified recipe generation, review and local persistence. Other live Sarvam flows, deployed account policies and external connector calls require separate checks. See [the integration matrix](SARVAM-INTEGRATIONS.md) for the evidence and limits for each product.
 
 ## Run locally
 
@@ -103,7 +103,7 @@ SAATHSET_STUDIO_USER_ID=
 - Set your Supabase Auth site URL to the deployment URL, allow the local callback, and configure email delivery for public registrations. Add the same environment variables to Vercel before deployment.
 - Use HTTPS or localhost and allow microphone or camera access only for features you choose. Text and manual logging remain available. The model and WebAssembly files are bundled under `public/pose` and requested when tracking starts.
 - The agent settings and Studio owner ID are optional. See [voice setup](VOICE-SETUP.md) and [Cowork setup](COWORK.md). Use a separate signed-in account for the family walkthrough. Wait for email confirmation if required.
-- Before opening guest AI access to public traffic, set deployment rate limits and provider spending controls. No production secrets are needed for the manual guest flow.
+- See [guest access and quotas](GUEST-PARITY.md) for optional shared rate limits and live coach setup. Configure provider spending caps before public use. No production secrets are needed for the manual guest flow.
 
 ## Verify a change
 

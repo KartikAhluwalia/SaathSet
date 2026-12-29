@@ -7,6 +7,7 @@ import {
   type Tone,
   tones,
 } from "../../../workout/cues";
+import { quota } from "../quota";
 
 // Only predefined combinations can reach Bulbul. Reuse the result
 // and any in-flight request for the lifetime of this server process.
@@ -94,6 +95,11 @@ export async function POST(request: Request) {
   const key = process.env.SARVAM_API_KEY?.trim();
   if (!key) return new Response(null, { status: 503 });
   const id = `${tone}/${cue}/${lang}`;
+  if (!clips.has(id)) {
+    const blocked = await quota(request, "cue");
+    if (blocked) return blocked;
+  }
+  // Recheck after the asynchronous quota call to share concurrent renders.
   let clip = clips.get(id);
   if (!clip) {
     const language = lang as CoachLanguage;

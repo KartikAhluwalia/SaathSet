@@ -12,7 +12,15 @@ test("PDF import needs review and preserves different set targets", async ({ pag
       },
     }),
   );
-  await page.route("**/rest/v1/**", (r) => r.fulfill({ json: [] }));
+  let saved: { routine: { entries: unknown[] } } | undefined;
+  await page.route("**/rest/v1/**", (r) => {
+    if (!r.request().url().includes("workout_sessions")) return r.fulfill({ json: [] });
+    if (r.request().method() === "POST") {
+      saved = r.request().postDataJSON();
+      return r.fulfill({ status: 204 });
+    }
+    return r.fulfill({ json: saved ? [saved] : [] });
+  });
   let calls = 0;
   let release = () => {};
   const gate = new Promise<void>((resolve) => {
@@ -82,4 +90,14 @@ test("PDF import needs review and preserves different set targets", async ({ pag
   await expect(page.getByText("Train with camera")).toHaveCount(0);
   await expect(page.getByText("Skip rest")).toBeVisible();
   await expect(page.getByText(/Exercise 2 of 2 · Set 1 of 2/)).toBeVisible();
+  for (const set of [2, 3]) {
+    await page.getByText("Skip rest").click();
+    await page.getByLabel("Reps", { exact: true }).fill("10");
+    await page.getByText(`Save set ${set}`).click();
+  }
+  await expect.poll(() => saved?.routine.entries.length).toBe(3);
+  await page.reload();
+  await expect(page.locator(".finish-stats strong")).toHaveText(["2", "3", "27"]);
+  await page.getByText("← Today").click();
+  await expect(page.getByText("1 day trained")).toBeVisible();
 });

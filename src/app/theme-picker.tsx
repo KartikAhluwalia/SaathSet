@@ -1,5 +1,6 @@
 import { ChevronDown, Moon, Sun } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { storeLocal } from "./device";
 import { darkQuery, themeKey } from "./theme";
 
 import "./theme-picker.css";
@@ -91,8 +92,8 @@ export default function ThemePicker() {
     choose(next);
     document.documentElement.dataset.preference = next;
     try {
-      if (next === "system") localStorage.removeItem(themeKey);
-      else localStorage.setItem(themeKey, next);
+      if (next === "system") storeLocal(themeKey, null);
+      else storeLocal(themeKey, next);
     } catch {
       // Keep the choice for this document when storage is blocked.
     }

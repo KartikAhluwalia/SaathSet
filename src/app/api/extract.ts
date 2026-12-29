@@ -1,3 +1,4 @@
+import { quota } from "./quota";
 export async function extract(
   request: Request,
   prompt: string,
@@ -10,6 +11,8 @@ export async function extract(
   if (!text || text.length > 300) return new Response(null, { status: 400 });
   const key = process.env.SARVAM_API_KEY?.trim();
   if (!key) return new Response(null, { status: 503 });
+  const blocked = await quota(request, "plan");
+  if (blocked) return blocked;
   try {
     const response = await fetch("https://api.sarvam.ai/v2/chat/completions", {
       method: "POST",

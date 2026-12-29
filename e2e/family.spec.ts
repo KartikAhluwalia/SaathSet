@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { silentClip } from "./audio";
 
 test("family link is private by default and the shared timer survives reload", async ({
   page,
@@ -39,9 +40,14 @@ test("signed-in family sharing is explicit and revocable", async ({ page }) => {
     }),
   );
   let mine = "";
-  await page.route("**/api/assist", (route) =>
-    route.fulfill({ json: { tone: "pressure", text: "Want to walk together?" } }),
-  );
+  await page.route("**/api/assist", (route) => {
+    const input = route.request().postDataJSON();
+    if (input.action === "listen") {
+      expect(input).toMatchObject({ text: "Hi!", lang: "ta-IN" });
+      return route.fulfill({ json: { audio: silentClip(), caption: "வணக்கம்" } });
+    }
+    return route.fulfill({ json: { tone: "pressure", text: "Want to walk together?" } });
+  });
   await page.route("**/rest/v1/**", (r) => {
     if (r.request().url().includes("rpc/family_note")) {
       mine = r.request().postDataJSON().message ?? mine;
@@ -77,18 +83,29 @@ test("signed-in family sharing is explicit and revocable", async ({ page }) => {
   await page.getByText("Connect and share my progress").click();
   await expect(page.getByText("Stay active · 2 / 3 days")).toBeVisible();
   await page.getByText("Notes with Maa").click();
-  await expect(page.getByText("Hi!")).toBeVisible();
-  await page.getByLabel("English note").fill("Hurry up");
-  await page.getByText("Check tone").click();
-  await expect(page.getByText(/may feel like pressure/)).toBeVisible();
-  await page.getByText("Suggest warmer wording").click();
-  await page.getByText("Use suggestion").click();
+  const notes = page
+    .locator("details")
+    .filter({ has: page.getByText("Notes with Maa") })
+    .last();
+  await expect(notes.getByText("Hi!")).toBeVisible();
+  await notes.getByLabel("Listen in").selectOption("ta-IN");
+  await notes.getByText("Prepare audio").click();
+  await expect(notes.getByText("வணக்கம்")).toHaveAttribute("lang", "ta-IN");
+  const audio = notes.getByLabel("Note from Maa", { exact: true });
+  await expect(audio).toHaveAttribute("lang", "ta-IN");
+  await audio.evaluate((el: HTMLAudioElement) => el.play());
+  expect(await audio.evaluate((el: HTMLAudioElement) => el.paused)).toBe(false);
+  await notes.getByLabel("English note").fill("Hurry up");
+  await notes.getByText("Check tone").click();
+  await expect(notes.getByText(/may feel like pressure/)).toBeVisible();
+  await notes.getByText("Suggest warmer wording").click();
+  await notes.getByText("Use suggestion").click();
   expect(mine).toBe("");
-  await page.getByText("Send note", { exact: true }).click();
-  await expect(page.getByText(/You sent/)).toBeVisible();
+  await notes.getByText("Send note", { exact: true }).click();
+  await expect(notes.getByText(/You sent/)).toBeVisible();
   expect(mine).toBe("Want to walk together?");
-  await page.getByText("Remove my note").click();
-  await expect(page.getByText(/You sent/)).toHaveCount(0);
+  await notes.getByText("Remove my note").click();
+  await expect(notes.getByText(/You sent/)).toHaveCount(0);
   page.once("dialog", (d) => d.accept());
   await page.getByText("Disconnect", { exact: true }).click();
   await expect(page.getByText("Disconnect", { exact: true })).toHaveCount(0);

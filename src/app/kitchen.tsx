@@ -1,6 +1,7 @@
 import { Mic, Sparkles, Square } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useCloud } from "./cloud";
+import { assist, useCloud } from "./cloud";
+import { guestKeys, storeLocal } from "./device";
 import { Processing, Recording } from "./feedback";
 import { useRecorder } from "./use-recorder";
 import "./kitchen.css";
@@ -27,7 +28,23 @@ const modes = {
     "Suggest a dish",
   ],
 } as const;
-const key = "saathset.guest.kitchen.v1";
+const key = guestKeys.kitchen;
+function guestEntries(): Entry[] {
+  const list = JSON.parse(localStorage.getItem(key) ?? "[]");
+  if (
+    !Array.isArray(list) ||
+    !list.every(
+      (x) =>
+        x &&
+        typeof x.body === "string" &&
+        typeof x.id === "string" &&
+        typeof x.created_at === "string" &&
+        (x.kind === "meal" || x.kind === "recipe"),
+    )
+  )
+    throw Error();
+  return list;
+}
 function Shared({ member, recipes }: { member: Member; recipes: Entry[] }) {
   const cloud = useCloud();
   const [id, pick] = useState("");
@@ -140,7 +157,7 @@ export default function Kitchen() {
   const [mode, choose] = useState<keyof typeof modes>("meal");
   const [transcript, heard] = useState("");
   const [draft, edit] = useState("");
-  const [card, preview] = useState("");
+  const [card, preview] = useState<string | null>(null);
   const [entries, set] = useState<Entry[]>([]);
   const [members, family] = useState<Member[] | null>(null);
   const [familyFailed, setFamilyFailed] = useState(false);
@@ -154,7 +171,7 @@ export default function Kitchen() {
     (v) => {
       heard(v);
       edit((prev) => [prev, v].filter(Boolean).join(" ").slice(0, 800));
-      preview("");
+      preview(null);
       say("");
     },
     10,
@@ -170,18 +187,7 @@ export default function Kitchen() {
           if (error) throw Error();
           if (active) set(data ?? []);
         } else {
-          const list = JSON.parse(localStorage.getItem(key) ?? "[]");
-          if (!Array.isArray(list)) throw Error();
-          if (active)
-            set(
-              list.filter(
-                (x) =>
-                  x &&
-                  typeof x.body === "string" &&
-                  typeof x.id === "string" &&
-                  typeof x.created_at === "string",
-              ),
-            );
+          if (active) set(guestEntries());
         }
         if (active) setHistory("ready");
       } catch {
@@ -212,7 +218,7 @@ export default function Kitchen() {
     };
   }, [cloud, familyFailed, members]);
   async function generate() {
-    if (!cloud || locked) return;
+    if (locked) return;
     mic.setMessage("");
     say("");
     wait(
@@ -223,7 +229,7 @@ export default function Kitchen() {
       }[mode],
     );
     try {
-      const data = await cloud.assist({ action: mode, text: draft });
+      const data = await assist(cloud, { action: mode, text: draft });
       if (typeof data.card !== "string" || !data.card.trim()) throw Error();
       preview(data.card);
       say("Review the draft before saving.");
@@ -246,8 +252,8 @@ export default function Kitchen() {
     say("");
     try {
       const kind = mode === "meal" ? "meal" : "recipe";
-      const body = card.trim() || draft.trim();
-      let next = entries.filter((x) => x.id !== remove);
+      const body = (card ?? draft).trim();
+      let next = (cloud ? entries : guestEntries()).filter((x) => x.id !== remove);
       if (remove) {
         if (cloud && (await cloud.removeEntry(remove)).error) throw Error();
       } else {
@@ -259,7 +265,7 @@ export default function Kitchen() {
         } else
           next = [
             { id: crypto.randomUUID(), kind, body, created_at: new Date().toISOString() },
-            ...entries,
+            ...next,
           ];
       }
       if (!cloud) {
@@ -267,13 +273,13 @@ export default function Kitchen() {
           say("Browser history is full. Remove an entry first.");
           return;
         }
-        localStorage.setItem(key, JSON.stringify(next));
+        storeLocal(key, JSON.stringify(next));
       }
       set(next.slice(0, 50));
       if (!remove) {
         heard("");
         edit("");
-        preview("");
+        preview(null);
       }
       say(remove ? "Entry removed." : "Saved to your history.");
     } catch {
@@ -289,30 +295,28 @@ export default function Kitchen() {
       <div className="kitchen-grid">
         <div>
           <div className="modes">
-            {(Object.keys(modes) as (keyof typeof modes)[])
-              .filter((k) => cloud || k !== "pantry")
-              .map((k) => (
-                <button
-                  key={k}
-                  type="button"
-                  disabled={locked}
-                  aria-pressed={mode === k}
-                  onClick={() => {
-                    if (mode !== k) {
-                      if ((draft || card) && !window.confirm("Discard this draft and switch?"))
-                        return;
-                      heard("");
-                      edit("");
-                      mic.setMessage("");
-                      choose(k);
-                      preview("");
-                      say("");
-                    }
-                  }}
-                >
-                  {modes[k][0]}
-                </button>
-              ))}
+            {(Object.keys(modes) as (keyof typeof modes)[]).map((k) => (
+              <button
+                key={k}
+                type="button"
+                disabled={locked}
+                aria-pressed={mode === k}
+                onClick={() => {
+                  if (mode !== k) {
+                    if ((draft || card) && !window.confirm("Discard this draft and switch?"))
+                      return;
+                    heard("");
+                    edit("");
+                    mic.setMessage("");
+                    choose(k);
+                    preview(null);
+                    say("");
+                  }
+                }}
+              >
+                {modes[k][0]}
+              </button>
+            ))}
           </div>
           <label>
             {modes[mode][1]}
@@ -325,16 +329,14 @@ export default function Kitchen() {
                 mic.setMessage("");
                 heard("");
                 edit(e.target.value);
-                preview("");
+                preview(null);
                 say("");
               }}
             />
           </label>
           <small>
-            Up to 10 seconds of audio go to Saaras for English text. Record again to add more.
-            {cloud
-              ? " AI drafts send this text to Sarvam 105B."
-              : " Sign in for nutrition estimates, recipe ideas and family sharing."}
+            Up to 10 seconds of audio go to Saaras for English text. Record again to add more.{" "}
+            AI drafts send this text to Sarvam 105B.
           </small>
           {transcript && (
             <blockquote className="transcript appear" dir="auto">
@@ -363,13 +365,11 @@ export default function Kitchen() {
                 </button>
               </>
             )}
-            {cloud && (
-              <button type="button" disabled={locked || !draft.trim()} onClick={generate}>
-                <Sparkles size={18} /> {modes[mode][3]}
-              </button>
-            )}
+            <button type="button" disabled={locked || !draft.trim()} onClick={generate}>
+              <Sparkles size={18} /> {modes[mode][3]}
+            </button>
           </div>
-          {card && (
+          {card !== null && (
             <>
               <div className="preview appear">
                 {mode === "pantry" && <small>Recipe request · One serving</small>}
@@ -390,7 +390,7 @@ export default function Kitchen() {
                   ? "Approximate amounts vary with portions and cooking methods."
                   : "Check quantities, allergens and cooking steps."}
               </small>
-              <button type="button" disabled={locked} onClick={() => preview("")}>
+              <button type="button" disabled={locked} onClick={() => preview(null)}>
                 Discard draft
               </button>
             </>
@@ -402,12 +402,17 @@ export default function Kitchen() {
             type="button"
             className="log"
             disabled={
-              !ready || locked || !(card || draft).trim() || (mode === "pantry" && !card)
+              !ready || locked || !(card ?? draft).trim() || (mode === "pantry" && !card)
             }
             onClick={() => store()}
           >
             {mode === "meal" ? "Save meal" : "Save recipe"}
           </button>
+          {!cloud && mode !== "meal" && (
+            <small>
+              Recipes stay on this device. Sign in to share a recipe with a family member.
+            </small>
+          )}
           {cloud && (
             <>
               <h2>Family table</h2>
@@ -489,11 +494,18 @@ export default function Kitchen() {
 
 // Preserve free-form entries, including edits to an AI draft.
 function EntryText({ body, kind }: Pick<Entry, "body" | "kind">) {
-  const [first, second, ...rest] = body.split("\n");
-  if (kind === "meal" && first && second) {
+  const lines = body.split("\n");
+  const [first, second, ...rest] = lines;
+  const estimate = lines.findIndex((line) => line.startsWith("Rough estimate ·"));
+  if (
+    kind === "meal" &&
+    first &&
+    estimate > 0 &&
+    !lines.slice(estimate + 1).some((line) => line.startsWith("Rough estimate ·"))
+  ) {
     const match =
       /^Rough estimate · Protein (\d{1,3}) g · Carbs (\d{1,3}) g · Fat (\d{1,3}) g$/.exec(
-        second,
+        lines[estimate] ?? "",
       );
     if (match?.slice(1).every((value) => Number(value) <= 500)) {
       const macros = [
@@ -504,7 +516,7 @@ function EntryText({ body, kind }: Pick<Entry, "body" | "kind">) {
       const energy = macros.reduce((sum, m) => sum + m.grams * m.factor, 0);
       return (
         <div className="nutrition">
-          <p>{first}</p>
+          <p>{lines.slice(0, estimate).join("\n")}</p>
           <strong>≈ {energy} kcal</strong>
           <small>Rough estimate from the macros for this portion</small>
           <div className="energy" aria-hidden="true">
@@ -523,7 +535,7 @@ function EntryText({ body, kind }: Pick<Entry, "body" | "kind">) {
               </div>
             ))}
           </div>
-          <p>{rest.join("\n")}</p>
+          <p>{lines.slice(estimate + 1).join("\n")}</p>
         </div>
       );
     }
