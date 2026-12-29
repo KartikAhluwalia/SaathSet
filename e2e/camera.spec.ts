@@ -80,6 +80,17 @@ test("local model starts and releases the camera", async ({ page }) => {
   await page.getByRole("button", { name: "Toggle light and dark theme" }).click();
   await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
   await expect(page.locator("body")).toHaveAttribute("data-streams", "1");
+  for (const [value, name, hint] of [
+    ["push", "Push-ups", /Show your shoulder, elbow, wrist and hip/],
+    ["wall", "Wall push-ups", /Show your shoulder, elbow, wrist and hip/],
+    ["press", "Shoulder presses", /Face the camera with both arms/],
+    ["lift", "Standing knee lifts", /Face the camera with shoulders/],
+  ] as const) {
+    await exercise.selectOption(value);
+    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+    await expect(page.getByText(hint)).toBeVisible();
+    await expect(page.locator("body")).toHaveAttribute("data-streams", "1");
+  }
   await exercise.selectOption("squat");
   await expect(page.getByRole("heading", { name: "Squats" })).toBeVisible();
   await expect(page.getByText(/Can’t see one full leg/)).toBeVisible();

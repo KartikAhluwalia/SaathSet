@@ -123,7 +123,7 @@ Voice requests send audio to Sarvam. Profile and planning requests send the text
 ### Privacy and known limitations
 
 - Quick log and journal entries remain in this browser even when signed in. Sign-out leaves local notes on the device. Guests sharing a browser profile share guest data. Routine and press logs use device-local dates. Shared family totals use IST.
-- Camera frames stay on device. MediaPipe can send usage metrics. Squats, bicep curls and jumping jacks depend on visibility and positioning. Review the count before saving. Standalone camera counts are separate from your set log.
+- Camera frames stay on device. MediaPipe can send usage metrics. Use a side view for squats, curls, push-ups (including kneeling) and wall push-ups. Face the camera for jumping jacks, two-arm shoulder presses and standing knee lifts. Each knee lift counts separately. Review the count before saving. Standalone camera counts are separate from your set log.
 - Import sends the whole selected file to Document AI. Remove personal details first. Use PDF, JPG or PNG up to 3 MB. Check all extracted rows. Submitted journal audio, notes and meal text go to applicable services. Agent calls may be recorded under workspace policy.
 - Meal energy is derived from available macro estimates. Portions and results vary. Only share recipes you intend to disclose. Walk links reveal time, duration and any optional count to anyone with the link.
 - Session cards include only the workout label, date and available totals. Elapsed time requires an uninterrupted visit from before the first set. Native sharing requires file support. PNG download is available separately.
