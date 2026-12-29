@@ -13,6 +13,7 @@ export async function extract(
   try {
     const response = await fetch("https://api.sarvam.ai/v2/chat/completions", {
       method: "POST",
+      redirect: "error",
       headers: { "Content-Type": "application/json", "api-subscription-key": key },
       body: JSON.stringify({
         model: "sarvam-105b-conversations",

@@ -34,3 +34,37 @@ test("guest previews the Cowork request and can recover from too few days", asyn
   expect((await file.text()).match(/BEGIN:VEVENT/g)).toHaveLength(2);
   expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
 });
+
+test("the production handler exposes one scheduling tool and returns importable local appointments", async ({
+  request,
+}) => {
+  const call = async (method: string, params: object = {}) => {
+    const res = await request.post("/api/cowork", {
+      data: { jsonrpc: "2.0", id: 1, method, params },
+    });
+    expect(res.ok()).toBe(true);
+    return (await res.json()).result;
+  };
+  const tools = (await call("tools/list")).tools;
+  expect(tools).toHaveLength(1);
+  expect(tools[0].name).toBe("plan_saathset_week");
+  const result = await call("tools/call", {
+    name: tools[0].name,
+    arguments: {
+      monday: "2027-01-04",
+      available: ["Mon", "Wed", "Fri"],
+      sessions: 3,
+      time: "07:00",
+      minutes: 30,
+    },
+  });
+  const link = new URL(result.content[0].text.split("Download calendar (.ics): ")[1]);
+  expect(link.origin).toBe("https://saathset.vercel.app");
+  const calendar = await request.get(link.pathname + link.search);
+  expect(calendar.headers()["content-type"]).toContain("text/calendar");
+  expect((await calendar.text()).match(/^DTSTART:.*$/gm)).toEqual([
+    "DTSTART:20270104T070000",
+    "DTSTART:20270106T070000",
+    "DTSTART:20270108T070000",
+  ]);
+});

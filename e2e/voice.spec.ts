@@ -139,3 +139,21 @@ test("translated cues start on demand and cannot follow a switch back to English
   await expect(page.getByText("வணக்கம்")).toHaveCount(0);
   await expect(page.getByText("Log set 1")).toBeVisible();
 });
+
+test("leaving a playing coach closes audio and returning does not replay", async ({ page }) => {
+  await page.addInitScript(() => {
+    const close = AudioContext.prototype.close;
+    AudioContext.prototype.close = function () {
+      document.body.dataset.closed = "yes";
+      return close.call(this);
+    };
+  });
+  const calls = await openWorkout(page);
+  await button(page, "Start coach").click();
+  await expect(button(page, "Stop cue")).toBeVisible();
+  await page.getByRole("link", { name: "Today", exact: true }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-closed", "yes");
+  await page.getByText("Start workout").click();
+  await expect(button(page, "Start coach")).toBeVisible();
+  expect(calls).toHaveLength(1);
+});

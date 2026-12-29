@@ -164,3 +164,44 @@ for (const status of [200, 422, 503]) {
     expect(calls).toBe(1);
   });
 }
+
+test("silence and network failures preserve typed workout preferences", async ({ page }) => {
+  await fakeMic(page);
+  let calls = 0;
+  await page.route("**/api/command", (route) =>
+    calls++ === 0 ? route.fulfill({ json: { transcript: "  " } }) : route.abort(),
+  );
+  await page.goto("/#routine");
+  const note = page.getByLabel("What works today?");
+  await note.fill("Legs at home");
+  for (const pattern of [/No words detected/, /Couldn’t hear that/]) {
+    await page.getByText("Speak preferences").click();
+    await expect(note).toBeDisabled();
+    await page.waitForTimeout(350);
+    await page.getByText("Transcribe", { exact: true }).click();
+    await expect(page.getByText(pattern)).toBeVisible();
+    await expect(note).toHaveValue("Legs at home");
+    await expect(note).toBeEnabled();
+  }
+  expect(calls).toBe(2);
+});
+
+test("starting a coach cue cancels an unfinished command without uploading it", async ({
+  page,
+}) => {
+  await fakeMic(page);
+  let uploads = 0;
+  await page.route("**/api/command", (route) => {
+    uploads++;
+    return route.abort();
+  });
+  await page.route("**/api/coach?*", (route) => route.fulfill({ status: 503 }));
+  await page.goto("/#train");
+  await page.getByText("Voice command", { exact: true }).click();
+  await expect(page.getByText("Send now")).toBeVisible();
+  await page.getByText("Start coach", { exact: true }).click();
+  await expect(page.getByText(/Recording cancelled/)).toBeVisible();
+  await expect(page.getByText("Voice command", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Voice needs a Sarvam key/)).toBeVisible();
+  expect(uploads).toBe(0);
+});

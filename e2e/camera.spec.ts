@@ -64,6 +64,14 @@ test("local model starts and releases the camera", async ({ page }) => {
   await page.getByText("Start camera").click();
   await expect(page.getByText("Move into view")).toBeVisible({ timeout: 20000 });
   expect(startupErrors).toEqual([]);
+  const lens = page.locator(".lens");
+  const video = lens.locator("video");
+  const overlay = lens.locator("canvas");
+  await expect(overlay).toHaveAttribute("width", "320");
+  await expect(overlay).toHaveAttribute("height", "240");
+  await expect(video).toHaveCSS("object-fit", "contain");
+  await expect(overlay).toHaveCSS("object-fit", "contain");
+  expect(await overlay.boundingBox()).toEqual(await video.boundingBox());
   await expect(page.getByText("Target · 10 reps")).toBeVisible();
   await expect(page.locator(".rep-dial circle").last()).toHaveAttribute(
     "stroke-dashoffset",
@@ -94,4 +102,32 @@ test("cancelling a squat camera keeps manual input and releases the stream", asy
   await expect(page.getByLabel("Reps", { exact: true })).toHaveValue("5");
   await expect(page.getByText("Undo last set")).toBeDisabled();
   await expect(page.getByText("Skip rest")).toHaveCount(0);
+});
+
+test("camera unavailable allows a retry and navigation releases each new stream", async ({
+  page,
+}) => {
+  await camera(page);
+  await page.goto("/#form");
+  await page.evaluate(() => {
+    const original = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    let first = true;
+    navigator.mediaDevices.getUserMedia = async (constraints) => {
+      if (first) {
+        first = false;
+        throw new DOMException("No device", "NotFoundError");
+      }
+      return original(constraints);
+    };
+  });
+  const start = page.getByText("Start camera");
+  await start.click();
+  await expect(page.getByText(/Camera unavailable/)).toBeVisible();
+  for (let i = 0; i < 2; i++) {
+    await start.click();
+    await expect(page.locator("body")).toHaveAttribute("data-streams", "1");
+    await page.getByRole("link", { name: "Today", exact: true }).click();
+    await expect(page.locator("body")).toHaveAttribute("data-streams", "0");
+    await page.getByRole("link", { name: /Camera rep counter/ }).click();
+  }
 });

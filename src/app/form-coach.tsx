@@ -112,7 +112,7 @@ function Live({
   const reached = !!target && stats.reps >= target;
   const cueName = cameraCue(stats.reps, target, stats.cue);
   const voice = useVoice(`/api/coach?cue=${cueName}&lang=${lang}&tone=calm`, stats.reps);
-  const tracker = useRef(counter(move));
+  const tracker = useRef<ReturnType<typeof counter> | null>(null);
   useEffect(() => {
     tracker.current = counter(move);
     report.current = empty;
@@ -174,6 +174,7 @@ function Live({
         if (!el || !overlay) return;
         el.srcObject = camera;
         await el.play();
+        if (stopped) return;
         const { FilesetResolver, PoseLandmarker } = await import("@mediapipe/tasks-vision");
         if (stopped) return;
         const files = await FilesetResolver.forVisionTasks("/pose", false);
@@ -200,6 +201,7 @@ function Live({
               last = t;
               frame = el.currentTime;
               const pose = model.detectForVideo(el, t).landmarks[0] ?? [];
+              if (!tracker.current) return;
               const s = tracker.current(pose, el.videoWidth / el.videoHeight, t);
               draw(overlay, s.points, pose, el.videoWidth, el.videoHeight);
               const cue =

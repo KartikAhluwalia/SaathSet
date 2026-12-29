@@ -20,7 +20,12 @@ export async function POST(req: Request) {
   const pdf = mime === "application/pdf";
   const sheet = pdf || mime === "image/jpeg" || mime === "image/png";
   const size = Number(req.headers.get("content-length"));
-  if (!size || size > (sheet ? 3000000 : audioType ? 1000000 : 4096)) return fail(413);
+  if (
+    !Number.isSafeInteger(size) ||
+    size <= 0 ||
+    size > (sheet ? 3000000 : audioType ? 1000000 : 4096)
+  )
+    return fail(413);
   const db = createClient(url, pub, {
     global: { headers: { Authorization: auth } },
     auth: { persistSession: false, autoRefreshToken: false },

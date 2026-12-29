@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { takeAudioFocus } from "./audio-focus";
 export function useRecorder(
   quiet: () => void,
   receive: (text: string) => void,
@@ -37,6 +38,7 @@ export function useRecorder(
         return;
       }
       const response = await fetch("/api/command", { method: "POST", body: blob, signal });
+      if (signal.aborted) return;
       if (!response.ok) {
         setMessage(
           response.status === 429
@@ -47,6 +49,10 @@ export function useRecorder(
       }
       const { transcript } = await response.json();
       if (signal.aborted) return;
+      if (typeof transcript !== "string" || !transcript.trim()) {
+        setMessage("No words detected. Try recording again or type instead.");
+        return;
+      }
       receive(transcript);
     } catch (error) {
       if (!signal.aborted)
@@ -68,10 +74,17 @@ export function useRecorder(
     const controller = new AbortController();
     pending.current = controller;
     const { signal } = controller;
+    const relinquish = takeAudioFocus(() => {
+      controller.abort();
+      setPhase("idle");
+      setMessage("Recording cancelled to start another audio action.");
+    });
+    signal.addEventListener("abort", relinquish, { once: true });
     let stream: MediaStream | undefined;
     let context: AudioContext | undefined;
     let analyser: AnalyserNode | undefined;
     const release = () => {
+      relinquish();
       if (context) {
         void context.close().catch(() => {});
         context = undefined;
@@ -96,6 +109,18 @@ export function useRecorder(
         MediaRecorder.isTypeSupported(type),
       );
       if (!mimeType) throw new Error("unsupported format");
+      for (const track of stream.getAudioTracks()) {
+        track.addEventListener(
+          "ended",
+          () => {
+            if (signal.aborted || recorder.current?.stream !== stream) return;
+            controller.abort();
+            setPhase("idle");
+            setMessage("Microphone disconnected. Reconnect it and try again.");
+          },
+          { once: true },
+        );
+      }
       const mic = new MediaRecorder(stream, { mimeType });
       recorder.current = mic;
       if (context) {

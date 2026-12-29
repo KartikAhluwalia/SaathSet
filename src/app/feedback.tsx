@@ -1,5 +1,6 @@
 import { LoaderCircle, Volume2 } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
+import { takeAudioFocus } from "./audio-focus";
 import type { useRecorder } from "./use-recorder";
 import type { useVoice } from "./use-voice";
 
@@ -142,7 +143,9 @@ export function Playback({ src, label, lang }: { src: string; label: string; lan
     const player = element.current as
       | (HTMLAudioElement & { captureStream?: () => MediaStream })
       | null;
-    if (!playing || !player?.captureStream) return;
+    if (!playing || !player) return;
+    const relinquish = takeAudioFocus(() => player.pause());
+    if (!player.captureStream) return relinquish;
     let stream: MediaStream | undefined;
     let context: AudioContext | undefined;
     try {
@@ -158,6 +161,7 @@ export function Playback({ src, label, lang }: { src: string; label: string; lan
       /* Native playback remains available without cross-origin access. */
     }
     return () => {
+      relinquish();
       stream?.getTracks().forEach((track) => {
         track.stop();
       });

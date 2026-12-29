@@ -1,12 +1,13 @@
 import type { ConversationAgent } from "@sarvam/voice-agents-sdk/browser";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { takeAudioFocus } from "./audio-focus";
 import { type Cloud, useCloud } from "./cloud";
 import { AudioActivity, type Levels, Processing, Recording } from "./feedback";
 import { useRecorder } from "./use-recorder";
 import "./extras.css";
 
 type AgentConfig = { org_id: string; workspace_id: string; app_id: string };
-type Call = { agent?: ConversationAgent; timer?: number };
+type Call = { release?: () => void; agent?: ConversationAgent; timer?: number };
 
 export default function Reflection({ day }: { day: string }) {
   const cloud = useCloud();
@@ -69,6 +70,7 @@ function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud | nul
     const call = active.current;
     if (!call) return;
     active.current = null;
+    call.release?.();
     window.clearTimeout(call.timer);
     void call.agent?.stop().catch(() => {});
     setSince(undefined);
@@ -106,6 +108,7 @@ function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud | nul
     if (!cloud || !config || active.current || mic.phase !== "idle") return;
     const call: Call = {};
     active.current = call;
+    call.release = takeAudioFocus(() => end("Call ended."));
     mic.setMessage("");
     say("");
     show("Connecting to your coach…");

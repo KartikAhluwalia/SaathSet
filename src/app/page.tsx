@@ -10,6 +10,7 @@ import {
   Users,
   Utensils,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { exercises, setCount } from "../workout/session";
 import { dateKey, today } from "../workout/week";
@@ -18,14 +19,15 @@ import { useCloud } from "./cloud";
 import Coach from "./coach";
 import Completion from "./completion";
 import Dashboard from "./dashboard";
-import Family from "./family";
-import FormCoach from "./form-coach";
-import Kitchen from "./kitchen";
-import RoutinePanel from "./routine-panel";
 import Sunrise from "./sunrise";
 import ThemePicker from "./theme-picker";
 import { useWeek } from "./use-week";
 
+const loading = () => <p role="status">Opening…</p>;
+const Family = dynamic(() => import("./family"), { loading });
+const FormCoach = dynamic(() => import("./form-coach"), { loading });
+const Kitchen = dynamic(() => import("./kitchen"), { loading });
+const RoutinePanel = dynamic(() => import("./routine-panel"), { loading });
 const numeral = (number: number) => String(number).padStart(2, "0");
 
 function Wordmark() {
@@ -169,6 +171,7 @@ function Workout() {
           </section>
           <div className="details">
             <Completion
+              workout="Upper body"
               clock={clock}
               log={log}
               sets={completed.length}

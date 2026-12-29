@@ -10,7 +10,8 @@ export async function POST(request: Request) {
   const key = process.env.SARVAM_API_KEY?.trim();
   if (!key) return new Response(null, { status: 503 });
   const audio = await request.blob();
-  if (!audio.size || audio.size > maxBytes) return new Response(null, { status: 413 });
+  if (!audio.size || audio.size !== length || audio.size > maxBytes)
+    return new Response(null, { status: 413 });
   const data = new FormData();
   data.set("file", audio, `command.${format}`);
   data.set("model", "saaras:v4");
@@ -19,6 +20,7 @@ export async function POST(request: Request) {
   try {
     const result = await fetch("https://api.sarvam.ai/speech-to-text", {
       method: "POST",
+      redirect: "error",
       headers: { "api-subscription-key": key },
       body: data,
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(12000)]),

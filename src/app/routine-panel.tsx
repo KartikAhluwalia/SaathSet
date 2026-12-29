@@ -112,6 +112,7 @@ function Builder({
       wait(false);
     }
   }
+  const invalidMinutes = !Number.isInteger(o.minutes) || o.minutes < 1 || o.minutes > 240;
   const r = build(o, profile?.goal);
   const plan = split(profile?.days ?? 3);
   return (
@@ -140,7 +141,7 @@ function Builder({
               value={note}
               placeholder="20 minutes at home, legs, no equipment"
               onChange={(e) => write(e.target.value)}
-              disabled={waiting}
+              disabled={waiting || mic.phase !== "idle"}
             />
           </label>
           <small>
@@ -224,17 +225,14 @@ function Builder({
               <span>× {r.sets}</span>
             </div>
           ))}
+          {invalidMinutes && (
+            <p role="alert">Enter a whole number of minutes from 1 to 240 to begin.</p>
+          )}
           <p>Time is an estimate. Rest as long as you need.</p>
           <button
             className="log"
             type="button"
-            disabled={
-              waiting ||
-              mic.phase !== "idle" ||
-              !Number.isInteger(o.minutes) ||
-              o.minutes < 1 ||
-              o.minutes > 240
-            }
+            disabled={waiting || mic.phase !== "idle" || invalidMinutes}
             onClick={() => save(r)}
           >
             Begin routine
@@ -496,11 +494,12 @@ export default function RoutinePanel({
           <h1 aria-live="polite">{r.names[currentMove(r)] ?? "Routine complete"}</h1>
           <Progress label="Routine progress" value={r.entries.length} max={setOffset(r)} />
           <Completion
+            workout={r.targets ? "Trainer’s sheet" : r.options.focus}
             clock={clock}
             log={log}
             sets={r.entries.length}
             target={setOffset(r)}
-            exercises={r.names.length}
+            exercises={new Set(r.entries.map((entry) => entry.name)).size}
             reps={r.entries.reduce((sum, entry) => sum + entry.reps, 0)}
           />
           <Active

@@ -26,7 +26,6 @@ function respond(req: Request, res: Response) {
     res.headers.set("Access-Control-Allow-Origin", indus);
     res.headers.set("Access-Control-Expose-Headers", "Mcp-Session-Id, MCP-Protocol-Version");
   }
-  console.info("[cowork]", req.method, res.status);
   return res;
 }
 export function OPTIONS(req: Request) {

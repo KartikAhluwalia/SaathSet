@@ -26,6 +26,7 @@ async function synthesise(
 ): Promise<string> {
   const response = await fetch(endpoint, {
     method: "POST",
+    redirect: "error",
     headers: { "Content-Type": "application/json", "api-subscription-key": key },
     body: JSON.stringify({
       text,
@@ -52,6 +53,7 @@ async function renderClip(cue: Cue, language: CoachLanguage, style: Tone, key: s
     return { audio: await synthesise(line[language], language, style, key) };
   const response = await fetch("https://api.sarvam.ai/translate", {
     method: "POST",
+    redirect: "error",
     headers: { "Content-Type": "application/json", "api-subscription-key": key },
     body: JSON.stringify({
       input: line["en-IN"],

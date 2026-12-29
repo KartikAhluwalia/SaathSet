@@ -160,3 +160,25 @@
     box-shadow: 0 0 0 5px var(--accent-soft);
   }
 }
+.achievement {
+  border-top: 1px solid var(--border);
+}
+.achievement summary,
+.achievement button {
+  min-height: 44px;
+  padding: 12px 6px;
+  cursor: pointer;
+  font-weight: 750;
+  color: var(--accent);
+}
+.achievement canvas {
+  display: block;
+  width: min(100%, 420px);
+  height: auto;
+  border: 1px solid var(--border);
+}
+.achievement > div {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}

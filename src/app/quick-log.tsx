@@ -26,7 +26,7 @@ export function Welcome() {
           Train with a <a href="#train">voice coach</a>,{" "}
           <a href="#form">count reps on camera</a>, <a href="#meals">log a meal</a> or{" "}
           <a href="#family">walk with family</a>. Write in your journal below. Sign in for
-          nutrition estimates and shared family goals.
+          nutrition estimates, shared goals and <a href="#routine">trainer PDF import</a>.
         </details>
       </div>
       <button

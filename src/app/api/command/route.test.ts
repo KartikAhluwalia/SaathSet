@@ -43,3 +43,12 @@ it("does not relay provider errors", async () => {
   expect(result.status).toBe(429);
   expect(await result.text()).toBe("");
 });
+it("rejects mismatched clip lengths without contacting transcription", async () => {
+  const f = vi.fn();
+  vi.stubGlobal("fetch", f);
+  vi.stubEnv("SARVAM_API_KEY", "test");
+  const req = clip();
+  req.headers.set("content-length", "2");
+  expect((await POST(req)).status).toBe(413);
+  expect(f).not.toHaveBeenCalled();
+});

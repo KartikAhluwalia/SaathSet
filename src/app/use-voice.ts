@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { takeAudioFocus } from "./audio-focus";
 
 type Phase = "idle" | "loading" | "playing";
 
@@ -42,7 +43,7 @@ export function useVoice(url: string, count: number) {
 
   useEffect(() => {
     return () => {
-      if (context) void context.close();
+      if (context) void context.close().catch(() => {});
     };
   }, [context]);
 
@@ -58,6 +59,11 @@ export function useVoice(url: string, count: number) {
     const controller = new AbortController();
     current.current = controller;
     const { signal } = controller;
+    const relinquish = takeAudioFocus(() => {
+      controller.abort();
+      setPhase("idle");
+    });
+    signal.addEventListener("abort", relinquish, { once: true });
     let source: AudioBufferSourceNode | undefined;
     setPhase("loading");
     // Let a quick equipment change replace the previous cue before sending it.
@@ -83,12 +89,14 @@ export function useVoice(url: string, count: number) {
             setAnalyser(null);
           }
           source.onended = () => {
+            relinquish();
             if (!signal.aborted) setPhase("idle");
             source?.disconnect();
           };
           source.start();
           setPhase("playing");
         } catch (cause) {
+          relinquish();
           if (signal.aborted) return;
           setPhase("idle");
           setError(

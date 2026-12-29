@@ -42,3 +42,13 @@ test("a short manual session marks today and undo reverses it", async ({ page })
   await page.getByText("← Today").click();
   await expect(page.getByText("0 days trained")).toBeVisible();
 });
+
+test("invalid minutes explain how to enable the routine", async ({ page }) => {
+  await page.goto("/#routine");
+  const input = page.getByLabel("Minutes", { exact: true });
+  await input.fill("0");
+  await expect(page.getByText("Begin routine")).toBeDisabled();
+  await expect(page.getByText(/Enter a whole number/)).toBeVisible();
+  await input.fill("15");
+  await expect(page.getByText("Begin routine")).toBeEnabled();
+});
