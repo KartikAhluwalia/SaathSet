@@ -4,13 +4,17 @@
 
 A voice-enabled workout journal for Indian households. Plan a session, adapt it at the gym, log meals and encourage family across cities.
 
-**[Try SaathSet](https://saathset.vercel.app/) · [Watch the short demo](https://youtube.com/shorts/BBcKQmn2tdo) · [Testing guide](TESTING.md)**
+**[Try SaathSet](https://saathset.vercel.app/) · [▶ Watch the 2-minute demo](https://saathset.vercel.app/saathset-demo/SaathSet.mp4) · [Testing guide](TESTING.md)**
 
 *Sarvam Year-End Hackathon · Hit the Gym*
 
-You’ve finished one set. Someone takes the bench. Say **“Bench busy hai”** and SaathSet switches you to a floor press. The first set stays in your log. Each set advances the Bengaluru or Delhi scene.
+[![Watch the SaathSet demo • 2 minutes](public/saathset-demo/cover.jpg)](https://saathset.vercel.app/saathset-demo/SaathSet.mp4)
 
-https://github.com/user-attachments/assets/f93399e2-10ca-4240-bf42-33fae901caef
+**[▶ Play the full demo](https://saathset.vercel.app/saathset-demo/SaathSet.mp4)** · [Watch the YouTube Short](https://youtube.com/shorts/BBcKQmn2tdo)
+
+Only 20 minutes after work? Watch SaathSet turn a Hinglish check-in into a shorter session, count curls on camera and plan next week’s workouts with Sarvam Cowork.
+
+You’ve finished one set. Someone takes the bench. Say **“Bench busy hai”** and SaathSet switches you to a floor press. The first set stays in your log. Each set advances the Bengaluru or Delhi scene.
 
 ## Try SaathSet in 60 seconds
 
