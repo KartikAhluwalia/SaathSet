@@ -38,7 +38,7 @@
   border-top: 1px solid var(--border);
   padding-top: var(--space-3);
 }
-.kitchen article p {
+.kitchen :where(article) p {
   color: var(--text);
   font-size: 16px;
   padding-top: var(--space-2);
@@ -48,7 +48,7 @@
   color: var(--secondary);
   font-size: 14px;
 }
-.kitchen article strong {
+.kitchen :where(article) strong {
   color: var(--accent-hover);
 }
 .entries {
@@ -91,4 +91,83 @@
   .entries {
     margin-top: var(--space-4);
   }
+}
+.kitchen :where(.preview, .transcript, .recipe-card, .nutrition) {
+  overflow-wrap: anywhere;
+}
+.transcript,
+.preview {
+  padding: 14px;
+  background: var(--surface);
+  border-left: 3px solid var(--accent);
+  margin: 12px 0;
+}
+.recipe-card,
+.nutrition {
+  padding-block: 10px;
+}
+.recipe-card > strong,
+.nutrition > strong {
+  font: 26px / 1.2 var(--display);
+  color: var(--accent-hover);
+}
+.transcript small,
+.recipe-card small {
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  color: var(--secondary);
+  text-transform: uppercase;
+}
+.recipe-card small {
+  margin-top: 14px;
+}
+.recipe-card p {
+  padding: 4px 0;
+  line-height: 1.7;
+}
+.energy {
+  display: flex;
+  height: 8px;
+  margin: 14px 0 10px;
+  transform-origin: left;
+  background: var(--border);
+}
+.macros {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  font-size: 14px;
+}
+.macros strong {
+  display: block;
+  font-size: 18px;
+}
+.energy span {
+  background: var(--macro);
+}
+.macros > div,
+.energy span {
+  --macro: var(--accent);
+}
+.macros > div:nth-child(2),
+.energy span:nth-child(2) {
+  --macro: var(--success);
+}
+.macros > div:nth-child(3),
+.energy span:nth-child(3) {
+  --macro: var(--warning);
+}
+.macros > div::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--macro);
+}
+
+.kitchen .macros strong {
+  color: var(--text);
 }

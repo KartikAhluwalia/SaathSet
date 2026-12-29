@@ -2,6 +2,7 @@ import { Mic, Square } from "lucide-react";
 import { useState } from "react";
 import { interpret } from "../workout/commands";
 import { type Action, type Session, setCount } from "../workout/session";
+import { Recording } from "./feedback";
 import Planner from "./planner";
 import { useRecorder } from "./use-recorder";
 
@@ -26,19 +27,17 @@ export default function Commands({
 }: CommandProps & { quiet: () => void }) {
   const [draft, setDraft] = useState<string | null>(checkIn ? "" : null);
   const canPlan = session.completed.length < (session.target ?? setCount);
-  const { phase, start, send, cancel, recording, message, setMessage } = useRecorder(
-    quiet,
-    (transcript) => {
-      const command = interpret(transcript, session);
-      if (command === "log" || command === "swap" || command === "undo") dispatch(command);
-      else if (command === "unknown" && transcript && canPlan) {
-        setMessage(
-          `I heard “${transcript}”. No set logged. Try “set done” or review your check-in below.`,
-        );
-        if (draft === null) setDraft(transcript);
-      } else setMessage((transcript ? `Heard “${transcript}”. ` : "") + hints[command]);
-    },
-  );
+  const mic = useRecorder(quiet, (transcript) => {
+    const command = interpret(transcript, session);
+    if (command === "log" || command === "swap" || command === "undo") dispatch(command);
+    else if (command === "unknown" && transcript && canPlan) {
+      setMessage(
+        `I heard “${transcript}”. No set logged. Try “set done” or review your check-in below.`,
+      );
+      if (draft === null) setDraft(transcript);
+    } else setMessage((transcript ? `Heard “${transcript}”. ` : "") + hints[command]);
+  });
+  const { phase, start, send, cancel, recording, message, setMessage } = mic;
   return (
     <>
       <div className="commands">
@@ -49,13 +48,11 @@ export default function Commands({
           </button>
         ) : (
           <>
-            {recording ? (
+            {recording && (
               <button type="button" onClick={send}>
                 <Square size={14} fill="currentColor" />
                 Send now
               </button>
-            ) : (
-              <span>{phase === "asking" ? "Waiting for mic…" : "Listening back…"}</span>
             )}
             <button type="button" onClick={cancel}>
               Cancel
@@ -73,10 +70,11 @@ export default function Commands({
             Adjust plan
           </button>
         )}
+        <Recording mic={mic} />
         <p aria-live="polite">
           {message ||
             (recording
-              ? "Listening… Sends automatically after 5 seconds."
+              ? "Sends automatically after 5 seconds."
               : "Try “bench busy” or “set done”. Sends up to 5s of audio to Sarvam.")}
         </p>
       </div>

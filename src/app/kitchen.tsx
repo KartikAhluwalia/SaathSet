@@ -1,6 +1,7 @@
 import { Mic, Sparkles, Square } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useCloud } from "./cloud";
+import { Processing, Recording } from "./feedback";
 import { useRecorder } from "./use-recorder";
 import "./kitchen.css";
 
@@ -76,16 +77,16 @@ function Shared({ member, recipes }: { member: Member; recipes: Entry[] }) {
           {view.theirs ? (
             <article>
               <b>From {member.name}</b>
-              <p>{view.theirs}</p>
+              <EntryText kind="recipe" body={view.theirs} />
             </article>
           ) : (
-            <p>No recipe received yet.</p>
+            <p>No recipe received yet. Share a favourite from your history below.</p>
           )}
           {view.mine && (
             <>
               <article>
                 <b>Your shared copy</b>
-                <p>{view.mine}</p>
+                <EntryText kind="recipe" body={view.mine} />
               </article>
               <button type="button" disabled={busy} onClick={() => run("remove")}>
                 Stop sharing
@@ -137,6 +138,7 @@ function Shared({ member, recipes }: { member: Member; recipes: Entry[] }) {
 export default function Kitchen() {
   const cloud = useCloud();
   const [mode, choose] = useState<keyof typeof modes>("meal");
+  const [transcript, heard] = useState("");
   const [draft, edit] = useState("");
   const [card, preview] = useState("");
   const [entries, set] = useState<Entry[]>([]);
@@ -150,6 +152,7 @@ export default function Kitchen() {
   const mic = useRecorder(
     () => say(""),
     (v) => {
+      heard(v);
       edit((prev) => [prev, v].filter(Boolean).join(" ").slice(0, 800));
       preview("");
       say("");
@@ -268,6 +271,7 @@ export default function Kitchen() {
       }
       set(next.slice(0, 50));
       if (!remove) {
+        heard("");
         edit("");
         preview("");
       }
@@ -297,6 +301,7 @@ export default function Kitchen() {
                     if (mode !== k) {
                       if ((draft || card) && !window.confirm("Discard this draft and switch?"))
                         return;
+                      heard("");
                       edit("");
                       mic.setMessage("");
                       choose(k);
@@ -318,6 +323,7 @@ export default function Kitchen() {
               placeholder={modes[mode][2]}
               onChange={(e) => {
                 mic.setMessage("");
+                heard("");
                 edit(e.target.value);
                 preview("");
                 say("");
@@ -330,6 +336,16 @@ export default function Kitchen() {
               ? " AI drafts send this text to Sarvam 105B."
               : " Sign in for nutrition estimates, recipe ideas and family sharing."}
           </small>
+          {transcript && (
+            <blockquote className="transcript appear" dir="auto">
+              <small>Voice transcript</small>
+              {transcript}
+              {!draft.endsWith(transcript) && (
+                <small>Check the 800-character limit in your entry.</small>
+              )}
+            </blockquote>
+          )}
+          <Recording mic={mic} />
           <div className="meal-actions">
             {mic.phase === "idle" ? (
               <button type="button" disabled={busy || draft.length >= 800} onClick={mic.start}>
@@ -355,6 +371,10 @@ export default function Kitchen() {
           </div>
           {card && (
             <>
+              <div className="preview appear">
+                {mode === "pantry" && <small>Recipe request · One serving</small>}
+                <EntryText kind={mode === "meal" ? "meal" : "recipe"} body={card} />
+              </div>
               <label className="draft">
                 Review draft
                 <textarea
@@ -375,7 +395,9 @@ export default function Kitchen() {
               </button>
             </>
           )}
-          <div role="status">{pending || mic.activity || mic.message || notice}</div>
+          <div role="status">
+            {pending ? <Processing text={pending} /> : mic.message || notice}
+          </div>
           <button
             type="button"
             className="log"
@@ -468,25 +490,64 @@ export default function Kitchen() {
 // Preserve free-form entries, including edits to an AI draft.
 function EntryText({ body, kind }: Pick<Entry, "body" | "kind">) {
   const [first, second, ...rest] = body.split("\n");
-  if (kind === "meal" && second?.startsWith("Rough estimate · ")) {
-    return (
-      <p>
-        {first}
-        {"\n"}
-        <strong>{second}</strong>
-        {"\n"}
-        {rest.join("\n")}
-      </p>
-    );
+  if (kind === "meal" && first && second) {
+    const match =
+      /^Rough estimate · Protein (\d{1,3}) g · Carbs (\d{1,3}) g · Fat (\d{1,3}) g$/.exec(
+        second,
+      );
+    if (match?.slice(1).every((value) => Number(value) <= 500)) {
+      const macros = [
+        { label: "Protein", grams: Number(match[1]), factor: 4 },
+        { label: "Carbs", grams: Number(match[2]), factor: 4 },
+        { label: "Fat", grams: Number(match[3]), factor: 9 },
+      ];
+      const energy = macros.reduce((sum, m) => sum + m.grams * m.factor, 0);
+      return (
+        <div className="nutrition">
+          <p>{first}</p>
+          <strong>≈ {energy} kcal</strong>
+          <small>Rough estimate from the macros for this portion</small>
+          <div className="energy" aria-hidden="true">
+            {macros.map((m) => (
+              <span
+                key={m.label}
+                style={{ width: energy ? `${(100 * m.grams * m.factor) / energy}%` : "0%" }}
+              />
+            ))}
+          </div>
+          <div className="macros">
+            {macros.map((m) => (
+              <div key={m.label}>
+                {m.label}
+                <strong>{m.grams} g</strong>
+              </div>
+            ))}
+          </div>
+          <p>{rest.join("\n")}</p>
+        </div>
+      );
+    }
   }
   if (kind === "recipe" && first && second === "" && rest.length) {
-    return (
-      <p>
-        <strong>{first}</strong>
-        {"\n\n"}
-        {rest.join("\n")}
-      </p>
-    );
+    const split = rest.indexOf("");
+    const ingredients = rest.slice(0, split);
+    const steps = rest.slice(split + 1);
+    if (
+      split > 0 &&
+      ingredients.every((x) => x.startsWith("• ")) &&
+      steps.length &&
+      steps.every((x, i) => x.startsWith(`${i + 1}. `))
+    ) {
+      return (
+        <div className="recipe-card">
+          <strong>{first}</strong>
+          <small>Ingredients</small>
+          <p>{ingredients.join("\n")}</p>
+          <small>Method</small>
+          <p>{steps.join("\n")}</p>
+        </div>
+      );
+    }
   }
   return <p>{body}</p>;
 }

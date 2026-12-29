@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { type Constraints, parseConstraints, suggest } from "../workout/plan";
 import { exercises, setCount } from "../workout/session";
 import type { CommandProps } from "./commands";
+import { Processing } from "./feedback";
 
 // Only shortcut a standalone check-in. Keep extra details for the planner.
 function moodOnly(text: string) {
@@ -154,7 +155,7 @@ export default function Planner({
           </button>
         ) : !plan ? (
           <button type="button" disabled={busy || !text.trim()} onClick={preview}>
-            {busy ? "Preparing your workout…" : "Preview plan"}
+            {busy ? <Processing text="Preparing your workout…" /> : "Preview plan"}
           </button>
         ) : (
           changed && (

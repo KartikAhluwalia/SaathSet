@@ -1,10 +1,43 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { coachLanguages } from "../workout/cues";
 import { library, type Options, type Routine } from "../workout/routine";
 import { fromSheet, type Row } from "../workout/sheet";
 import { useCloud } from "./cloud";
+import { Playback, Processing, Recording } from "./feedback";
 import { useRecorder } from "./use-recorder";
 import "./extras.css";
+
+function SheetPreview({ file, busy }: { file: File; busy: boolean }) {
+  const [url, setUrl] = useState("");
+  const [failed, fail] = useState(false);
+  useEffect(() => {
+    const objectUrl = URL.createObjectURL(file);
+    setUrl(objectUrl);
+    fail(false);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [file]);
+  return (
+    <figure className="sheet-preview" aria-busy={busy}>
+      {url && file.type !== "application/pdf" && !failed && (
+        // biome-ignore lint/performance/noImgElement: Local file preview must stay in the browser.
+        <img src={url} alt="Selected workout sheet" onError={() => fail(true)} />
+      )}
+      <figcaption>
+        <strong>{file.name}</strong>
+        <small>
+          {Math.ceil(file.size / 1000)} KB · {file.type === "application/pdf" ? "PDF" : "Photo"}
+        </small>
+        {failed
+          ? "Preview unavailable. Check the selected photo."
+          : url && (
+              <a href={url} target="_blank" rel="noopener noreferrer">
+                Open preview ↗
+              </a>
+            )}
+      </figcaption>
+    </figure>
+  );
+}
 
 export function Sheet({
   options,
@@ -22,6 +55,7 @@ export function Sheet({
   const [text, preview] = useState("");
   const [busy, wait] = useState(false);
   const [message, say] = useState("");
+  const [retry, setRetry] = useState(false);
   const [rows, editRows] = useState<Row[]>([]);
   const plan = fromSheet(rows, options);
   function change(index: number, patch: Partial<Row>) {
@@ -30,6 +64,7 @@ export function Sheet({
   if (!cloud) return <small>Sign in to import a trainer’s PDF or photo.</small>;
   async function scan() {
     if (!file || !cloud) return;
+    setRetry(false);
     wait(true);
     say("Reading your workout sheet…");
     preview("");
@@ -46,6 +81,7 @@ export function Sheet({
             : "Only preferences found. Review the details below.",
       );
     } catch (e) {
+      setRetry(true);
       say(
         e instanceof Error
           ? e.message
@@ -72,6 +108,7 @@ export function Sheet({
           const f = e.target.files?.[0];
           preview("");
           editRows([]);
+          setRetry(false);
           pick(undefined);
           say("");
           if (!f) return;
@@ -86,10 +123,11 @@ export function Sheet({
           pick(f);
         }}
       />
+      {file && <SheetPreview file={file} busy={busy} />}
       <button type="button" disabled={!file || busy || disabled} onClick={scan}>
-        Read sheet
+        {retry ? "Retry reading sheet" : "Read sheet"}
       </button>
-      <div role="status">{message}</div>
+      <div role="status">{busy ? <Processing text={message} /> : message}</div>
       {rows.length > 0 && (
         <>
           <h2>Review your session</h2>
@@ -187,10 +225,21 @@ export function Notes({ pair, name }: { pair: string; name: string }) {
     suggest("");
   }
   const mic = useRecorder(
-    () => {},
+    () => {
+      play(undefined);
+      say("");
+    },
     (v) => change(v.slice(0, 240)),
     10,
   );
+  const activity = {
+    read: "Loading notes…",
+    send: "Sending your note…",
+    remove: "Removing note…",
+    listen: "Preparing audio…",
+    rewrite: "Finding warmer wording…",
+    tone: "Checking tone…",
+  }[busy];
   if (!cloud) return null;
   async function act(action: string) {
     if (!cloud || busy) return;
@@ -241,7 +290,10 @@ export function Notes({ pair, name }: { pair: string; name: string }) {
       className="extras"
       onToggle={(e) => {
         if (e.currentTarget.open && !locked) void act("read");
-        else if (!e.currentTarget.open && mic.phase !== "idle") mic.cancel();
+        else if (!e.currentTarget.open) {
+          play(undefined);
+          if (mic.phase !== "idle") mic.cancel();
+        }
       }}
     >
       <summary>Notes with {name}</summary>
@@ -252,9 +304,15 @@ export function Notes({ pair, name }: { pair: string; name: string }) {
       <button type="button" disabled={locked} onClick={() => act("read")}>
         Refresh notes
       </button>
+      {saved && !saved.theirs && !busy && (
+        <p>No note from {name} yet. Send a few words about their week.</p>
+      )}
       {saved?.theirs && (
         <>
-          <blockquote>{saved.theirs}</blockquote>
+          <blockquote key={saved.theirs}>
+            <small>From {name}</small>
+            <span dir="auto">{saved.theirs}</span>
+          </blockquote>
           <label>
             Listen in
             <select
@@ -277,17 +335,24 @@ export function Notes({ pair, name }: { pair: string; name: string }) {
           </button>
           {clip && (
             <>
-              <p>{clip.caption}</p>
-              <audio controls src={`data:audio/wav;base64,${clip.audio}`}>
-                <track kind="captions" />
-              </audio>
+              <p className="appear" lang={lang === "od-IN" ? "or-IN" : lang} dir="auto">
+                {clip.caption}
+              </p>
+              <Playback
+                label={`Note from ${name}`}
+                lang={lang === "od-IN" ? "or-IN" : lang}
+                src={`data:audio/wav;base64,${clip.audio}`}
+              />
             </>
           )}
         </>
       )}
       {saved?.mine && (
         <>
-          <p>You sent · {saved.mine}</p>
+          <blockquote key={saved.mine}>
+            <small>You sent</small>
+            {saved.mine}
+          </blockquote>
           <button type="button" disabled={locked} onClick={() => act("remove")}>
             Remove my note
           </button>
@@ -331,24 +396,15 @@ export function Notes({ pair, name }: { pair: string; name: string }) {
       </button>
       {suggestion && (
         <>
-          <p>{suggestion}</p>
+          <p className="appear">{suggestion}</p>
           <button type="button" onClick={() => change(suggestion)}>
             Use suggestion
           </button>
         </>
       )}
+      <Recording mic={mic} />
       <div role="status">
-        {mic.activity ||
-          mic.message ||
-          ({
-            read: "Loading notes…",
-            send: "Sending your note…",
-            remove: "Removing note…",
-            listen: "Preparing audio…",
-            rewrite: "Finding warmer wording…",
-            tone: "Checking tone…",
-          }[busy] ??
-            notice)}
+        {activity ? <Processing text={activity} /> : mic.message || notice}
       </div>
       <button
         type="button"

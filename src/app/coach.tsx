@@ -13,6 +13,7 @@ import {
 } from "../workout/cues";
 import { setCount } from "../workout/session";
 import Commands, { type CommandProps } from "./commands";
+import { Cue } from "./feedback";
 import Profile from "./profile";
 import { useVoice } from "./use-voice";
 
@@ -108,6 +109,7 @@ export default function Coach({ session, dispatch, checkIn }: CommandProps) {
         </label>
         {voice.error && <span role="alert">{voice.error}</span>}
       </div>
+      <Cue voice={voice} />
       <Commands
         checkIn={checkIn}
         key={cue + session.active + count + (session.target ?? setCount)}

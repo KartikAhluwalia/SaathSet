@@ -60,9 +60,15 @@ test("local model starts and releases the camera", async ({ page }) => {
   await page.goto("/#form");
   const exercise = page.getByLabel("Exercise", { exact: true });
   await exercise.selectOption("curl");
+  await page.getByLabel("Rep target").selectOption("10");
   await page.getByText("Start camera").click();
   await expect(page.getByText("Move into view")).toBeVisible({ timeout: 20000 });
   expect(startupErrors).toEqual([]);
+  await expect(page.getByText("Target · 10 reps")).toBeVisible();
+  await expect(page.locator(".rep-dial circle").last()).toHaveAttribute(
+    "stroke-dashoffset",
+    "100",
+  );
   await page.getByRole("button", { name: "Toggle light and dark theme" }).click();
   await expect(page.locator("html")).toHaveCSS("color-scheme", "dark");
   await expect(page.locator("body")).toHaveAttribute("data-streams", "1");

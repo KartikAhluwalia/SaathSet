@@ -16,6 +16,7 @@ import { dateKey, today } from "../workout/week";
 import Account from "./account";
 import { useCloud } from "./cloud";
 import Coach from "./coach";
+import Completion from "./completion";
 import Dashboard from "./dashboard";
 import Family from "./family";
 import FormCoach from "./form-coach";
@@ -167,6 +168,13 @@ function Workout() {
             />
           </section>
           <div className="details">
+            <Completion
+              clock={clock}
+              log={log}
+              sets={completed.length}
+              target={target}
+              exercises={new Set(completed).size}
+            />
             <div className="controls">
               <button
                 type="button"

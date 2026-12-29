@@ -8,6 +8,7 @@ import {
   readProfile,
 } from "../workout/profile";
 import { useCloud } from "./cloud";
+import { Processing, Recording } from "./feedback";
 import { useRecorder } from "./use-recorder";
 
 const key = "saathset.profile.v1";
@@ -192,12 +193,10 @@ function Editor({
           </button>
         ) : (
           <>
-            {mic.recording ? (
+            {mic.recording && (
               <button type="button" onClick={mic.send}>
                 Send now
               </button>
-            ) : (
-              <span>{mic.activity}</span>
             )}
             <button type="button" onClick={mic.cancel}>
               Cancel
@@ -205,9 +204,10 @@ function Editor({
           </>
         )}
         <button type="button" disabled={!bio.trim() || locked} onClick={preview}>
-          {busy ? "Reading your introduction…" : "Autofill"}
+          {busy ? <Processing text="Reading your introduction…" /> : "Autofill"}
         </button>
       </div>
+      <Recording mic={mic} />
       <div role="status">{mic.message || notice}</div>
       {guide && question && !locked && (
         <div className="profile-guide">

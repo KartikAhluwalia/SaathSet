@@ -22,7 +22,9 @@ import {
 } from "../workout/routine";
 import { dateKey, finished, type Log, today, weekOf } from "../workout/week";
 import { useCloud } from "./cloud";
+import Completion from "./completion";
 import { Sheet } from "./extras";
+import { Processing, Recording } from "./feedback";
 import { SetCamera } from "./form-coach";
 import Progress from "./progress";
 import { useRecorder } from "./use-recorder";
@@ -166,10 +168,11 @@ function Builder({
               disabled={waiting || !note.trim() || mic.phase !== "idle"}
               onClick={interpret}
             >
-              {waiting ? "Reading preferences…" : "Use my request"}
+              {waiting ? <Processing text="Reading preferences…" /> : "Use my request"}
             </button>
           </div>
-          <small aria-live="polite">{mic.activity || mic.message || notice}</small>
+          <Recording mic={mic} />
+          <small aria-live="polite">{mic.phase === "idle" && (mic.message || notice)}</small>
           <fieldset disabled={waiting} className="routine-grid">
             <Picker
               label="Location"
@@ -399,10 +402,7 @@ function Active({
                 ))}
               </>
             ) : (
-              <p>
-                {r.entries.reduce((a, b) => a + b.reps, 0)} reps · Today counts towards your
-                week.
-              </p>
+              <p>Today counts towards your week.</p>
             )}
             <div className="legend">
               <button
@@ -495,6 +495,14 @@ export default function RoutinePanel({
           </div>
           <h1 aria-live="polite">{r.names[currentMove(r)] ?? "Routine complete"}</h1>
           <Progress label="Routine progress" value={r.entries.length} max={setOffset(r)} />
+          <Completion
+            clock={clock}
+            log={log}
+            sets={r.entries.length}
+            target={setOffset(r)}
+            exercises={r.names.length}
+            reps={r.entries.reduce((sum, entry) => sum + entry.reps, 0)}
+          />
           <Active
             key={JSON.stringify([r.entries.length, r.names, r.targets])}
             language={profile?.language}

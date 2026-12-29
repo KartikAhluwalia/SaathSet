@@ -1,6 +1,7 @@
 import { Mic, X } from "lucide-react";
 import { useState } from "react";
 import { splitRecap } from "../workout/recap";
+import { Recording } from "./feedback";
 import { useRecorder } from "./use-recorder";
 import "./quick-log.css";
 
@@ -166,14 +167,13 @@ function Recap({ storageKey, guest }: { storageKey: string; guest: boolean }) {
           </small>
         </>
       )}
+      <Recording mic={mic} />
       {busy && (
         <div className="recap-actions">
-          {mic.recording ? (
+          {mic.recording && (
             <button type="button" onClick={mic.send}>
               Finish recording
             </button>
-          ) : (
-            <span>{mic.phase === "asking" ? "Waiting for microphone…" : "Transcribing…"}</span>
           )}
           <button type="button" onClick={mic.cancel}>
             Cancel recording

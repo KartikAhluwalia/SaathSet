@@ -1,6 +1,7 @@
 import type { ConversationAgent } from "@sarvam/voice-agents-sdk/browser";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Cloud, useCloud } from "./cloud";
+import { AudioActivity, type Levels, Processing, Recording } from "./feedback";
 import { useRecorder } from "./use-recorder";
 import "./extras.css";
 
@@ -45,6 +46,8 @@ function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud | nul
   const [config, configure] = useState<AgentConfig | null>(null);
   const [configFailed, setConfigFailed] = useState(false);
   const active = useRef<Call | null>(null);
+  const levels = useRef<Levels>({ input: null, output: null });
+  const [since, setSince] = useState<number>();
   const [status, show] = useState("");
   const mic = useRecorder(
     () => say(""),
@@ -68,6 +71,7 @@ function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud | nul
     active.current = null;
     window.clearTimeout(call.timer);
     void call.agent?.stop().catch(() => {});
+    setSince(undefined);
     show("");
     say(reason);
   }, []);
@@ -123,6 +127,7 @@ function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud | nul
           if (active.current !== call) await audio.stop();
         }
       };
+      levels.current = { input: null, output: null };
       const agent = new sdk.ConversationAgent({
         apiKey: "",
         baseUrl: `${location.origin}/api/voice/`,
@@ -136,11 +141,18 @@ function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud | nul
           input_sample_rate: 16000,
           output_sample_rate: 16000,
         },
+        audioLevelCallback: ({ direction, peak }) => {
+          if (active.current === call)
+            levels.current[direction] = { peak, time: performance.now() };
+        },
         stateCallback: (state) => {
           if (active.current !== call) return;
           if (state === "error") end(failed);
-          else if (state === "listening" || state === "speaking")
+          else if (state === "listening" || state === "speaking") {
+            const now = performance.now();
+            setSince((previous) => previous ?? now);
             show(state === "listening" ? "Listening…" : "Coach speaking…");
+          }
         },
         endCallback: async () => {
           if (active.current === call) end("Call ended.");
@@ -220,13 +232,7 @@ function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud | nul
               <button type="button" onClick={mic.cancel}>
                 Cancel dictation
               </button>
-              <small>
-                {mic.phase === "sending"
-                  ? "Preparing draft…"
-                  : mic.recording
-                    ? "Recording…"
-                    : "Waiting for microphone…"}
-              </small>
+              <Recording mic={mic} processing="Preparing draft…" />
             </>
           )}
           {draft && (
@@ -282,7 +288,20 @@ function Journal({ storageKey, cloud }: { storageKey: string; cloud: Cloud | nul
           )}
         </>
       )}
-      <div role="status">{status || mic.message || message}</div>
+      {status ? (
+        since === undefined ? (
+          <Processing text={status} />
+        ) : (
+          <AudioActivity
+            text={status}
+            since={since}
+            speaking={status === "Coach speaking…"}
+            signal={levels}
+          />
+        )
+      ) : (
+        <div role="status">{mic.message || message}</div>
+      )}
     </>
   );
 }

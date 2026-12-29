@@ -14,7 +14,12 @@ test("PDF import needs review and preserves different set targets", async ({ pag
   );
   await page.route("**/rest/v1/**", (r) => r.fulfill({ json: [] }));
   let calls = 0;
-  await page.route("**/api/assist", (r) => {
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/assist", async (r) => {
+    await gate;
     calls++;
     return r.fulfill({
       json: {
@@ -52,8 +57,15 @@ test("PDF import needs review and preserves different set targets", async ({ pag
     mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.4"),
   });
+  const preview = page.locator(".sheet-preview");
+  await expect(preview.getByRole("link")).toHaveAttribute("href", /^blob:/);
+  await expect(preview).toHaveAttribute("aria-busy", "false");
   expect(calls).toBe(0);
   await page.getByText("Read sheet", { exact: true }).click();
+  await expect(preview).toHaveAttribute("aria-busy", "true");
+  await expect(page.getByText("Reading your workout sheet…")).toBeVisible();
+  release();
+  await expect(preview).toHaveAttribute("aria-busy", "false");
   const start = page.getByText("Start reviewed session");
   await expect(start).toBeDisabled();
   await page

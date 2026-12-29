@@ -16,6 +16,7 @@ async function loadClip(context: AudioContext, url: string, signal: AbortSignal)
 
 export function useVoice(url: string, count: number) {
   const [context, setContext] = useState<AudioContext | null>(null);
+  const [analyser, setAnalyser] = useState<AnalyserNode | null>(null);
   const [translation, setTranslation] = useState({ url: "", caption: "" });
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState("");
@@ -73,6 +74,14 @@ export function useVoice(url: string, count: number) {
           source = context.createBufferSource();
           source.buffer = buffer;
           source.connect(context.destination);
+          try {
+            const meter = context.createAnalyser();
+            meter.fftSize = 1024;
+            source.connect(meter);
+            setAnalyser(meter);
+          } catch {
+            setAnalyser(null);
+          }
           source.onended = () => {
             if (!signal.aborted) setPhase("idle");
             source?.disconnect();
@@ -97,6 +106,7 @@ export function useVoice(url: string, count: number) {
       () => {
         window.clearTimeout(timer);
         source?.stop();
+        source?.disconnect();
       },
       { once: true },
     );
@@ -118,6 +128,7 @@ export function useVoice(url: string, count: number) {
   }
   return {
     caption: translation.url === url ? translation.caption : "",
+    analyser,
     enabled: context !== null,
     phase,
     error,

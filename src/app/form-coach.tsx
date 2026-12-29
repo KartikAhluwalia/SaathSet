@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { coachLanguages } from "../workout/cues";
 import { cameraCue, counter, type Move, moves, type Point } from "../workout/motion";
+import { Cue, Processing } from "./feedback";
 import { useVoice } from "./use-voice";
 import "./form-coach.css";
 
@@ -37,7 +38,7 @@ function draw(
         ];
   ctx.lineWidth = Math.max(w / 150, 3);
   ctx.strokeStyle = "#ffda65";
-  ctx.fillStyle = "#231e18";
+  ctx.fillStyle = "#8b2b18";
   for (const [i, j] of edges) {
     if (i === undefined || j === undefined || !points.includes(i) || !points.includes(j))
       continue;
@@ -53,7 +54,7 @@ function draw(
     const a = pose[i];
     if (!a) continue;
     ctx.beginPath();
-    ctx.arc(a.x * w, a.y * h, ctx.lineWidth * 1.7, 0, 2 * Math.PI);
+    ctx.arc(a.x * w, a.y * h, ctx.lineWidth * 2, 0, 2 * Math.PI);
     ctx.fill();
     ctx.stroke();
   }
@@ -218,9 +219,18 @@ function Live({
                     : s.cue === "track"
                       ? " · Tracking"
                       : "";
-              report.current = { reps: s.reps, gaps: s.gaps, detail: s.detail + label, cue };
-              update(report.current);
-              show(true);
+              const previous = report.current;
+              const detail = s.detail + label;
+              if (
+                previous.detail !== detail ||
+                previous.cue !== cue ||
+                previous.reps !== s.reps ||
+                previous.gaps !== s.gaps
+              ) {
+                report.current = { reps: s.reps, gaps: s.gaps, detail, cue };
+                update(report.current);
+                show(true);
+              }
               if (target && s.reps >= target) {
                 cleanup();
                 return;
@@ -251,19 +261,24 @@ function Live({
   }, [finish, report, target]);
   return (
     <>
-      <Report {...stats} target={target} />
+      <Report {...stats} target={target} live />
       <div className="lens" hidden={reached}>
         <video ref={video} muted playsInline aria-label="Mirrored camera preview">
           <track kind="captions" />
         </video>
         <canvas ref={canvas} />
       </div>
-      <p aria-live={running && !reached ? "off" : "polite"}>
-        {reached
-          ? "Target reached. Camera off. Review your count before saving."
-          : running
-            ? stats.detail
-            : "Opening camera and loading tracker…"}
+      <p
+        className={stats.cue === "frame" ? "position-guide" : undefined}
+        aria-live={running && !reached ? "off" : "polite"}
+      >
+        {reached ? (
+          "Target reached. Camera off. Review your count before saving."
+        ) : running ? (
+          stats.detail
+        ) : (
+          <Processing text="Opening camera and loading tracker…" />
+        )}
       </p>
       {review && stats.reps > 0 && (
         <button type="button" className="log" onClick={() => review(stats.reps)}>
@@ -271,7 +286,7 @@ function Live({
         </button>
       )}
       <button className={review ? "" : "log"} type="button" onClick={() => finish()}>
-        {review ? "Cancel camera" : "Stop camera"}
+        {review ? "Cancel camera" : reached ? "Finish set" : "Stop camera"}
       </button>
       {running && (
         <div className="voicebar">
@@ -291,23 +306,61 @@ function Live({
           </select>
         </div>
       )}
+      <Cue voice={voice} />
       {voice.error && <p role="alert">{voice.error}</p>}
     </>
   );
 }
-function Report({ reps, gaps, target }: { reps: number; gaps: number; target?: number }) {
+function Report({
+  reps,
+  gaps,
+  target,
+  live,
+}: {
+  reps: number;
+  gaps: number;
+  target?: number;
+  live?: boolean;
+}) {
+  const done = !!target && reps >= target;
   return (
-    <div className="repbar">
-      <b aria-live="polite">
-        {reps}
-        {target ? ` / ${target}` : ""} reps
-      </b>
-      <span>Tracking gaps · {gaps}</span>
+    <div className="repbar" data-reached={done}>
+      <div className="rep-dial">
+        {target && (
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <circle cx="50" cy="50" r="46" />
+            <circle
+              cx="50"
+              cy="50"
+              r="46"
+              pathLength="100"
+              strokeDasharray="100"
+              strokeDashoffset={100 * (1 - Math.min(1, reps / target))}
+            />
+          </svg>
+        )}
+        <b aria-live="polite" aria-atomic="true">
+          <span key={reps}>{reps}</span> reps
+        </b>
+      </div>
+      <div>
+        <strong>
+          {done ? "Set complete ✓" : target ? `Target · ${target} reps` : "Open count"}
+        </strong>
+        <small>Tracking gaps · {gaps}</small>
+        {live && reps > 0 && !done && (
+          <span key={reps} className="rep-flash" aria-hidden="true">
+            +1
+          </span>
+        )}
+      </div>
     </div>
   );
 }
 export default function FormCoach() {
   const [move, pick] = useState<Move>("squat");
+  const [goal, setGoal] = useState("");
+  const target = Number(goal) || undefined;
   const [live, start] = useState(false);
   const [status, say] = useState("");
   const report = useRef(empty);
@@ -323,6 +376,7 @@ export default function FormCoach() {
         aria-label="Exercise"
         value={move}
         onChange={(e) => {
+          if (target && report.current.reps >= target) start(false);
           pick(e.target.value as Move);
           say("");
         }}
@@ -336,7 +390,7 @@ export default function FormCoach() {
       {live && <small> Switching exercises resets the count.</small>}
       <p className="camera-hint">{moves[move][1]}</p>
       {live ? (
-        <Live move={move} finish={finish} report={report} />
+        <Live move={move} finish={finish} report={report} target={target} />
       ) : (
         <>
           {status && (
@@ -350,6 +404,17 @@ export default function FormCoach() {
             Optional voice uses fixed cues from Sarvam. Counts are approximate and kept separate
             from the set log.
           </p>
+          <label className="camera-goal">
+            Rep target
+            <select value={goal} onChange={(e) => setGoal(e.target.value)}>
+              <option value="">Open count</option>
+              {[5, 8, 10, 12, 15, 20, 25, 30].map((n) => (
+                <option key={n} value={n}>
+                  {n} reps
+                </option>
+              ))}
+            </select>
+          </label>
           <button
             type="button"
             className="log"

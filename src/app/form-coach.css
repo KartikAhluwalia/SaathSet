@@ -76,3 +76,118 @@
 .camera-start small {
   display: block;
 }
+.repbar {
+  justify-content: flex-start;
+  gap: clamp(12px, 4vw, 26px);
+  background: var(--surface);
+  padding: 12px;
+  border-block: 1px solid var(--border);
+}
+.rep-dial {
+  width: clamp(90px, 24vw, 118px);
+  aspect-ratio: 1;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.rep-dial svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  transform: rotate(-90deg);
+  stroke: var(--border);
+  stroke-width: 5;
+  fill: none;
+}
+.rep-dial circle + circle {
+  stroke: var(--accent);
+  stroke-linecap: round;
+}
+.rep-dial b,
+.repbar small {
+  display: block;
+  font: 600 14px / 1.25 var(--body);
+  color: var(--secondary);
+}
+.rep-dial b {
+  text-align: center;
+}
+.rep-dial span {
+  display: block;
+  color: var(--text);
+  font: clamp(38px, 10vw, 52px) / 1.12 var(--display);
+}
+.repbar strong {
+  font-size: clamp(16px, 4vw, 22px);
+}
+.repbar > div + div {
+  position: relative;
+}
+.rep-flash {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  color: var(--success);
+  font-weight: 800;
+  opacity: 0;
+}
+.repbar[data-reached="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+}
+.formcoach .position-guide {
+  color: var(--warning);
+  font-weight: 700;
+}
+.lens {
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rep-dial span {
+    animation: rep-up 260ms ease-out;
+  }
+  .rep-dial circle + circle {
+    transition: stroke-dashoffset 380ms ease-out;
+  }
+  .rep-flash {
+    animation: point 730ms ease-out;
+  }
+  .repbar[data-reached="true"] strong {
+    display: block;
+    animation: rep-up 420ms ease-out;
+  }
+}
+@keyframes rep-up {
+  from {
+    transform: translateY(4px) scale(0.85);
+    opacity: 0.5;
+  }
+  65% {
+    transform: scale(1.06);
+  }
+}
+@keyframes point {
+  0%,
+  55% {
+    opacity: 1;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+}
+
+.camera-goal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 650;
+  margin-top: 12px;
+}
+.camera-goal select {
+  flex: 1;
+  max-width: 65%;
+}

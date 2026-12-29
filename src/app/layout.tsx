@@ -1,6 +1,7 @@
 import "@fontsource-variable/archivo/standard.css";
 import "@fontsource/anton/latin-400.css";
 import "./globals.css";
+import "./feedback.css";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { themeInit } from "./theme";

@@ -6,6 +6,7 @@ export function useRecorder(
   processClip?: (clip: Blob, signal: AbortSignal) => Promise<string>,
 ) {
   const [phase, setPhase] = useState<"idle" | "asking" | "recording" | "sending">("idle");
+  const [capture, setCapture] = useState<{ since: number; analyser?: AnalyserNode }>();
   const [message, setMessage] = useState("");
   const pending = useRef<AbortController | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -68,10 +69,23 @@ export function useRecorder(
     pending.current = controller;
     const { signal } = controller;
     let stream: MediaStream | undefined;
+    let context: AudioContext | undefined;
+    let analyser: AnalyserNode | undefined;
     const release = () => {
+      if (context) {
+        void context.close().catch(() => {});
+        context = undefined;
+      }
+      if (recorder.current?.stream === stream) recorder.current = null;
       for (const track of stream?.getTracks() ?? []) track.stop();
     };
     try {
+      // Unlock on the tap. Recording still works without Web Audio.
+      try {
+        context = new AudioContext();
+        void context.resume().catch(() => {});
+      } catch {}
+      signal.addEventListener("abort", release, { once: true });
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (signal.aborted || document.hidden) {
         release();
@@ -84,6 +98,15 @@ export function useRecorder(
       if (!mimeType) throw new Error("unsupported format");
       const mic = new MediaRecorder(stream, { mimeType });
       recorder.current = mic;
+      if (context) {
+        try {
+          const meter = context.createAnalyser();
+          meter.fftSize = 1024;
+          context.createMediaStreamSource(stream).connect(meter);
+          analyser = meter;
+        } catch {}
+      }
+      signal.removeEventListener("abort", release);
       const chunks: Blob[] = [];
       mic.ondataavailable = (e) => chunks.push(e.data);
       const stop = () => {
@@ -91,20 +114,19 @@ export function useRecorder(
         release();
       };
       const timer = window.setTimeout(stop, seconds * 1000);
-      signal.addEventListener(
-        "abort",
-        () => {
-          clearTimeout(timer);
-          stop();
-        },
-        { once: true },
-      );
+      const abort = () => {
+        clearTimeout(timer);
+        stop();
+      };
+      signal.addEventListener("abort", abort, { once: true });
       mic.onerror = () => {
+        if (signal.aborted) return;
         controller.abort();
         setMessage("Recording failed. Try again or use the buttons.");
         setPhase("idle");
       };
       mic.onstop = () => {
+        signal.removeEventListener("abort", abort);
         clearTimeout(timer);
         release();
         if (signal.aborted) return;
@@ -116,12 +138,17 @@ export function useRecorder(
         }
       };
       mic.start();
+      setCapture({ since: performance.now(), analyser });
       setPhase("recording");
-    } catch {
+    } catch (error) {
       release();
       if (signal.aborted) return;
       controller.abort();
-      setMessage("Mic unavailable. Check browser permissions or use the buttons.");
+      setMessage(
+        error instanceof DOMException && error.name === "NotAllowedError"
+          ? "Mic unavailable. Allow microphone access in your browser or continue without voice."
+          : "Mic unavailable. Check your input device or continue without voice.",
+      );
       setPhase("idle");
     }
   }
@@ -129,9 +156,13 @@ export function useRecorder(
     pending.current?.abort();
     setPhase("idle");
   }
+  useEffect(() => {
+    if (phase !== "recording") setCapture(undefined);
+  }, [phase]);
   const recording = phase === "recording";
   return {
     phase,
+    capture,
     start,
     cancel,
     recording,

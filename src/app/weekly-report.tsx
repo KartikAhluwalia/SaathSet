@@ -1,3 +1,4 @@
+import { Playback, Processing } from "./feedback";
 import "./weekly-report.css";
 import { useEffect, useRef, useState } from "react";
 import { report } from "../workout/report";
@@ -195,12 +196,16 @@ function Studio({ cloud, week }: { cloud: Cloud; week: Week }) {
           Create paid dub
         </button>
       )}
-      <p role="status">{message}</p>
+      <p role="status">
+        {busy || checking || message === "Dubbing your recap…" ? (
+          <Processing text={message || "Checking your recap…"} />
+        ) : (
+          message
+        )}
+      </p>
       {audio && (
         <>
-          <audio aria-label="Weekly recap" controls src={audio}>
-            <track kind="captions" />
-          </audio>
+          <Playback label="Weekly recap" lang={lang} src={audio} />
           <a href={audio} target="_blank" rel="noreferrer">
             Open audio
           </a>
